@@ -161,3 +161,4 @@ app/src/main/java/com/fortresslife/foundlife/
 ## 许可
 
 代码为项目自有产出。字体（Noto Sans SC）与图标按 `04_Docs/THIRD_PARTY_LICENSES.md` 记录的方式分发。文本内容基于《男性长期保养手册 · 20 岁版》，**不构成医疗建议**。
+本项目采用 MIT 许可证，详见根目录 LICENSE 文件。
