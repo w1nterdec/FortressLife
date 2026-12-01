@@ -168,12 +168,17 @@ production.
   up` could **not** be run here. The Compose file is provided and
   is the supported path on a real machine.
 - Fallback verification actually run (venv, SQLite):
-  `pytest -q` — auth + sync + content + account + migration tests
-  pass; Alembic `upgrade head` / `downgrade base` / `upgrade head`
-  creates all 4 tables and drops them cleanly; a live uvicorn
-  server registered a user, pushed a real GameSave-shaped document,
-  pulled it back verbatim, rejected a stale push with 409, exported
-  and then deleted the account (login then fails).
+  `pytest -q` — **24 passed** (7 auth + 9 sync + 3 content + 4
+  account + 1 migrations); Alembic `upgrade head` /
+  `downgrade base` / `upgrade head` creates all 4 tables and drops
+  them cleanly; a live uvicorn server passed **13/13 checks**:
+  register → push a real GameSave-shaped document (version 1) →
+  pull it back verbatim → second push (version 2) → stale push
+  rejected with 409 carrying the server copy → stored save
+  untouched → content version/bundle match the repo's v1 →
+  export → account delete → login then fails. Worker stub
+  verified separately (starts, logs Redis unreachable, idles
+  without crashing).
 - Exact test count and live-check results are in the delivery
   report.
 
