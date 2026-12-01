@@ -1,4 +1,4 @@
-# FortressLife — Backend Phase 1: remote content + personalised suggestions
+# FortressLife — Backend Phase 2: server-authoritative game engine
 
 Opt-in sync backend for the FortressLife Android app
 (`FortressLife/02_Source/fortresslife`, Kotlin + Jetpack Compose).
@@ -7,6 +7,11 @@ bundled content serving, data export / account deletion). Phase 1
 adds two backend tracks: **remote content delivery** (versioned
 content bundles, admin publish flow) and **personalised
 suggestions** (deterministic rules over the user's own save data).
+Phase 2 moves the game's core rules server-side: **a
+server-authoritative game engine** (task completion, event
+resolution, daily settlement, levels, economy ledger,
+achievements) computed from the published content and the user's
+latest save, with the server clock as the only trusted time.
 No push notifications yet — those are a later phase.
 
 ## Important: the app stays offline
@@ -31,7 +36,8 @@ FortressLife/server/
 ├── api/                    # FastAPI app
 │   ├── Dockerfile
 │   ├── alembic.ini / alembic/   # migrations (0001: users, user_saves, sync_history, audit_logs;
-│   │                         #  0002: content_versions, suggestion_feedback + seed bundled v1)
+│   │                         #  0002: content_versions, suggestion_feedback + seed bundled v1;
+│   │                         #  0003: game_events)
 │   ├── app/
 │   │   ├── config.py       # env-based settings, no secrets committed
 │   │   ├── database.py     # SQLAlchemy engine/session (Postgres; SQLite fallback)
@@ -39,21 +45,22 @@ FortressLife/server/
 │   │   ├── deps.py         # get_current_user + scoped_query (user_id on every business query)
 │   │   │                   # + require_admin (email listed in ADMIN_EMAILS)
 │   │   ├── models.py       # User, UserSave, SyncHistory, AuditLog,
-│   │   │                   # ContentVersion, SuggestionFeedback
+│   │   │                   # ContentVersion, SuggestionFeedback, GameEvent
 │   │   ├── game_save.py    # GameSave top-level shape validation (422 on bad shape)
 │   │   ├── content.py      # bundled content.json loader + sha256
 │   │   ├── content_validation.py  # content bundle schema validation (422 + error list)
 │   │   ├── content_store.py     # content_versions store: seed v1, publish, fetch
 │   │   ├── suggestions.py  # personalised suggestion engine (pure, deterministic)
+│   │   ├── game_engine.py  # server-authoritative game engine (pure, deterministic)
 │   │   ├── main.py         # FastAPI entrypoint
-│   │   └── routers/        # auth, health, sync, content, suggestions, account
+│   │   └── routers/        # auth, health, sync, content, suggestions, account, game
 │   ├── content/content.json  # bundled v1 content, VERBATIM from
 │   │                         # FortressLife/02_Source/.../assets/content/content.json
 │   │                         # (14 tasks, 10 events, 6 levels, 12 achievements,
 │   │                         #  47 knowledge, 7 exercises, 12 suggestion rules)
 │   ├── scripts/seed_dev.py # dev-only test account
 │   └── tests/              # pytest (auth, sync, content, account, migrations,
-│                           # content_phase1, suggestions)
+│                           # content_phase1, suggestions, game_engine, game_api)
 ├── worker/                 # Phase 0 stub: starts, pings Redis, idles (no jobs yet)
 └── infra/                  # Caddyfile (127.0.0.1:8080, plain HTTP) + local-up.sh
 ```
@@ -78,7 +85,7 @@ docker compose exec api python scripts/seed_dev.py
 # dev@example.com / dev-password-123
 ```
 
-## API (Phase 0 + Phase 1)
+## API (Phase 0 + Phase 1 + Phase 2)
 
 | Method | Path | Auth | Notes |
 |---|---|---|---|
@@ -96,6 +103,11 @@ docker compose exec api python scripts/seed_dev.py
 | POST | `/content/publish` | admin JWT | publish a new bundle version; see below |
 | GET | `/suggestions` | access JWT | up to 5 personalised suggestions; 404 if no save yet |
 | POST | `/suggestions/feedback` | access JWT | record acted / dismissed for a suggestion |
+| POST | `/game/task/complete` | access JWT | complete one task (today only); see engine rules below |
+| POST | `/game/event/resolve` | access JWT | resolve one scenario event choice |
+| POST | `/game/daily/settle` | access JWT | daily erosion settlement; idempotent per logical date |
+| GET | `/game/state` | access JWT | derived game state (read-only) |
+| GET | `/game/ledger` | access JWT | stone / erosion audit trail (newest first) |
 | GET | `/me/export` | access JWT | full JSON export (account, save, sync history, suggestion feedback) |
 | DELETE | `/me` | access JWT | delete account + all its data; needs `{"confirm": "<email>"}` |
 
@@ -268,6 +280,103 @@ in `/me/export` and deleted with the account.
 - Suggestions are advisory text, never game-state changes: nothing
   here writes to the save, lowers erosion, or touches the app.
 
+## Server-authoritative game engine (Phase 2)
+
+`app/game_engine.py` is pure and deterministic: it takes a
+GameSave dict + the latest **published** content bundle + an
+explicit server `now`, and returns a mutated save copy + a result
+with a human-readable `explanation` of why every number changed.
+All numbers come from the published content (task `erosionMilli`
+/ `stones`, event option `deltas`, `minGapDays`) and the app's own
+`Balance` constants (`GameModels.kt`); nothing is invented. The
+endpoints in `app/routers/game.py` run the engine on the user's
+latest synced save and write it back through the same versioned
+path as `/sync/push` (version +1, optimistic concurrency, stale
+write → 409 with the server copy). Every action writes one row to
+the `game_events` table (migration `0003`) with the full result
+payload — that is the stone/erosion audit trail behind
+`GET /game/ledger`, and it is also what makes daily settlement
+idempotent (a repeat replays the stored payload).
+
+### Rules enforced server-side
+
+- **Erosion math:** 0..100 per zone with a 0..999
+  `fractionCarry` for sub-point changes (task −3000 milli = −3;
+  emergency drift +30 milli = +0.03). Clamped at 0 and 100.
+  Zone state uses the app's hysteresis: YELLOW at ≥ 40, RED at
+  ≥ 80, back to GREEN only below 35.
+- **Task completion** (`POST /game/task/complete`, today only —
+  the logical date must equal the server logical date, UTC 04:00
+  cut; backfilling old days is rejected): validates the task
+  exists in the published content, rejects a second completion
+  of the same task on the same day (409), awards the content's
+  `stones` (3 baseline / 5 advanced) subject to the 40/day cap,
+  records the check-in in the day's `DailyTaskRecord`, and bumps
+  the save version. BASELINE tasks are always allowed; ADVANCED
+  tasks need the zone's level unlocked (not LOCKED) — skipped
+  entirely for saves that carry no level state.
+- **Red rules** (from `ZoneStateMachine` / `DeltaSource`): while
+  a zone is red, task reductions are 0 and event-choice negative
+  deltas are zeroed; settlement charges still apply (they are
+  penalties). Any unacknowledged red zone locks ALL task
+  check-ins (409 `tasks_locked`) until the user reads the medical
+  guidance. A red zone clears only when 72h have passed since it
+  triggered AND medical follow-up is confirmed — then erosion
+  clamps to 79. Check-ins are never a way out of red.
+- **Event resolution** (`POST /game/event/resolve`): the option
+  must exist; enforces the template's `minGapDays`, a global 8h
+  minimum gap between any two events, and at most 2 events per
+  logical day (409 on violation). Applies the option's deltas
+  per zone (with the red rule above) and records an `EventRecord`.
+- **Daily settlement** (`POST /game/daily/settle`): charges
+  missed BASELINE tasks +3 per zone per day (capped at 3), plus
+  +0.3/zone emergency drift (shared period cap +6). Done tasks
+  are NOT re-charged — their reductions were already applied at
+  completion time (or by the client before sync) and the day
+  record carries them as evidence. Marks the day settled,
+  updates the level tally, and re-evaluates pass/fail/grace.
+  Repeating the same date returns the stored result with
+  `already_settled: true` and no version bump.
+- **Levels:** 14-day windows, pass at 80% attainment over the
+  window's daily tallies, 7 grace days to recover, then
+  `FAILED_RETRYABLE`. Passing level 6 enters the MAINTENANCE era.
+- **Economy:** stones live in the wallet (`stones`,
+  `lifetimeEarned`, `spent`); every stone change is a ledger row
+  with a reason. There is no spend endpoint yet — `spent` stays 0.
+- **Achievements:** all 12 are evaluated from the save data
+  only (first task, 7-day comeback, emergency use, red cleared,
+  sharp-pain record, first review, one-suggestion report, 10
+  weeks recorded, training-volume PR, 5 stories, maintenance era,
+  extra skin). `GET /game/state` lists already-unlocked ones plus
+  `would_unlock` (computed, not persisted); actions persist
+  unlocks. Nothing is granted without evidence in the data.
+- **Anti-cheat (honest limits):** server time is authoritative
+  for settlement dates and the logical-day cut; device time is
+  never trusted for progression; every action is logged with the
+  server timestamp and device id. But the client still holds the
+  save locally and can keep playing offline — full server
+  authority only applies once the in-app sync client routes
+  completions through these endpoints (a later, owner-decided
+  step). Until then these endpoints are the authority for any
+  save that flows through them.
+
+### Examples
+
+```bash
+# complete today's sleep baseline (TOKEN = access JWT)
+curl -s -X POST http://127.0.0.1:8080/game/task/complete \
+  -H "Authorization: Bearer <TOKEN>" -H 'Content-Type: application/json' \
+  -d '{"task_id":"baseline.sleep.lights_out"}'
+# -> {"version": 2, "erosion": {"before": 10, "after": 7, "delta": -3, ...},
+#     "stones_awarded": 3, "explanation": [...], ...}
+# settle today (idempotent — repeat returns already_settled: true)
+curl -s -X POST http://127.0.0.1:8080/game/daily/settle \
+  -H "Authorization: Bearer <TOKEN>" -H 'Content-Type: application/json' -d '{}'
+# derived state + ledger
+curl -s http://127.0.0.1:8080/game/state -H "Authorization: Bearer <TOKEN>"
+curl -s "http://127.0.0.1:8080/game/ledger?limit=50" -H "Authorization: Bearer <TOKEN>"
+```
+
 ## Tests
 
 ```bash
@@ -296,36 +405,36 @@ production.
 - **No Android app changes.** The app's offline red line is
   untouched; client integration is a later phase.
 
-## Verification (this environment, 2026-12-01, Phase 1)
+## Verification (this environment, 2026-12-01, Phase 2)
 
 - Docker is **not available** in this sandbox (`docker: command
   not found`; no podman/Postgres/Redis either), so `docker compose
   up` could **not** be run here. The Compose file is provided and
   is the supported path on a real machine.
 - Fallback verification actually run (venv, SQLite):
-  `pytest -q` — **48 passed** (7 auth + 9 sync + 3 content +
-  4 account + 1 migrations + 7 content_phase1 + 17 suggestions);
-  Alembic `upgrade head` / `downgrade base` / `upgrade head`
-  creates all 6 tables, seeds the bundled v1 verbatim (sha256
-  matches the file byte-for-byte, and the file matches the repo's
-  bundled content.json on GitHub), and drops them cleanly; a live
-  uvicorn server passed **20/20 checks**: register user + admin →
-  content version/bundle match the repo's v1 → suggestions 404
-  with no save → push a real GameSave-shaped document with 14 days
-  of history → personalised suggestions with real numbers
-  (red-zone suggestion first citing 85/100, sleep suggestion
-  quoting "4 天 … 29%" with the recent-vs-earlier trend) →
-  feedback recorded and visible in export → non-admin publish 403
-  → bad bundle 422 with an error list → admin publish of a test
-  bundle bumps the version to 2 (11 events) → v1 still fetchable
-  and unchanged → missing version 404 → export → account delete →
-  login then fails. Worker stub unchanged from Phase 0.
+  `pytest -q` — **90 passed** (7 auth + 9 sync + 3 content +
+  4 account + 1 migrations + 7 content_phase1 + 17 suggestions +
+  32 game engine + 10 game API); Alembic `upgrade head` /
+  `downgrade base` / `upgrade head` creates all 7 tables
+  (including `game_events`), seeds the bundled v1 verbatim, and
+  drops them cleanly; a live uvicorn server passed **22/22
+  checks**: register → game state 404 with no save → push a
+  GameSave with level state → state shows level 1 + 14 tasks →
+  complete sleep baseline (erosion 10 → 7, +3 stones, FIRST_TASK
+  unlocked, version 2) → double completion 409 → advanced task
+  in locked level 409 → stale base_version 409 → resolve
+  exam_night/sleep (sleep 7 → 5) → same event again 409
+  (minGapDays) → settle today (sleep not charged, strength 10 →
+  13) → repeat settle is a no-op (version unchanged, no double
+  charge) → state + ledger show 3 events → export includes game
+  events → account delete → login then fails.
 - Exact test count and live-check results are in the delivery
   report.
 
-## Next: Phase 2 (not started)
+## Next (not started)
 
 Push notifications, feedback-driven tuning of the suggestion
 engine, and — the prerequisite for all of it — a sync client in
-the Android app, which requires a deliberate decision on the
-app's offline red line.
+the Android app (INTERNET permission, a sync client that routes
+check-ins through `/game/*`, a login screen), which requires a
+deliberate decision on the app's offline red line.

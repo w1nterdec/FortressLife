@@ -10,6 +10,11 @@ Phase 1 adds: versioned remote content delivery
 POST /content/publish — admin only) and personalised suggestions
 (GET /suggestions, POST /suggestions/feedback) built by
 deterministic rules over the user's own save — no LLM.
+
+Phase 2 adds: the server-authoritative game engine (/game/*) —
+task completion, event resolution, daily settlement, derived
+state and the audit ledger, all computed server-side from the
+published content and the user's latest save.
 """
 import logging
 from contextlib import asynccontextmanager
@@ -17,7 +22,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from .logging_config import configure_logging
-from .routers import account, auth, content, health, suggestions, sync
+from .routers import account, auth, content, game, health, suggestions, sync
 
 configure_logging()
 logger = logging.getLogger("fortresslife.api")
@@ -25,12 +30,12 @@ logger = logging.getLogger("fortresslife.api")
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    logger.info("fortresslife sync api starting (phase 1)")
+    logger.info("fortresslife sync api starting (phase 2)")
     yield
     logger.info("fortresslife sync api stopping")
 
 
-app = FastAPI(title="FortressLife Sync API", version="0.2.0", lifespan=lifespan)
+app = FastAPI(title="FortressLife Sync API", version="0.3.0", lifespan=lifespan)
 
 app.include_router(health.router)
 app.include_router(auth.router)
@@ -38,8 +43,9 @@ app.include_router(sync.router)
 app.include_router(content.router)
 app.include_router(suggestions.router)
 app.include_router(account.router)
+app.include_router(game.router)
 
 
 @app.get("/")
 def root():
-    return {"service": "fortresslife-sync-api", "version": "0.2.0", "docs": "/docs"}
+    return {"service": "fortresslife-sync-api", "version": "0.3.0", "docs": "/docs"}

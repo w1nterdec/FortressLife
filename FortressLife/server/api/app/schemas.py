@@ -142,3 +142,35 @@ class SuggestionFeedbackResponse(BaseModel):
     zone: str
     outcome: str
     created_at: str
+
+
+# --- Game engine (Phase 2) -------------------------------------------------
+
+class GameActionRequest(BaseModel):
+    """Shared fields for every game action.
+
+    ``base_version`` is optional optimistic concurrency: when given,
+    the action is accepted only if it equals the current server save
+    version (otherwise 409 with the server copy, like /sync/push).
+    When omitted, the action applies to the latest save.
+    """
+    device_id: str | None = Field(default=None, max_length=100)
+    base_version: int | None = Field(default=None, ge=0)
+
+
+class TaskCompleteRequest(GameActionRequest):
+    task_id: str = Field(min_length=1, max_length=100)
+    # Logical date to complete for. Defaults to the server logical
+    # date; anything else is rejected (completions are today-only).
+    logical_date: str | None = Field(default=None, description="YYYY-MM-DD, defaults to the server logical date")
+
+
+class EventResolveRequest(GameActionRequest):
+    event_id: str = Field(min_length=1, max_length=100)
+    option_id: str = Field(min_length=1, max_length=100)
+
+
+class DailySettleRequest(GameActionRequest):
+    # Logical date to settle. Defaults to the server logical date.
+    # Past dates may be settled; future dates are rejected.
+    logical_date: str | None = Field(default=None, description="YYYY-MM-DD, defaults to the server logical date")

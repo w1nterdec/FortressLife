@@ -47,6 +47,7 @@ class User(Base):
     save = relationship("UserSave", back_populates="user", uselist=False, cascade="all, delete-orphan")
     sync_history = relationship("SyncHistory", back_populates="user", cascade="all, delete-orphan")
     suggestion_feedback = relationship("SuggestionFeedback", back_populates="user", cascade="all, delete-orphan")
+    game_events = relationship("GameEvent", back_populates="user", cascade="all, delete-orphan")
 
 
 class UserSave(Base):
@@ -142,3 +143,31 @@ class SuggestionFeedback(Base):
     user = relationship("User", back_populates="suggestion_feedback")
 
     __table_args__ = (Index("ix_suggestion_feedback_user_created", "user_id", "created_at"),)
+
+
+class GameEvent(Base):
+    """One row per server-authoritative game action — Phase 2.
+
+    Append-only audit trail for the game engine: every task
+    completion, event resolution and daily settlement that changes
+    the save is recorded here with its full result payload
+    (before/after erosion, stones, explanation), the server
+    timestamp (authoritative — device time is never trusted) and
+    the device id that asked for it. The payload is also what makes
+    daily settlement idempotent: repeating a settle replays the
+    stored payload instead of charging twice.
+    """
+    __tablename__ = "game_events"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    user_id: Mapped[str] = mapped_column(String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    type: Mapped[str] = mapped_column(String(30), nullable=False)  # task_complete | event_resolve | daily_settle
+    logical_date: Mapped[str | None] = mapped_column(String(10), nullable=True)
+    device_id: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    stones_delta: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    payload_json: Mapped[str] = mapped_column(Text, nullable=False)  # the engine result dict
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, nullable=False)
+
+    user = relationship("User", back_populates="game_events")
+
+    __table_args__ = (Index("ix_game_events_user_created", "user_id", "created_at"),)

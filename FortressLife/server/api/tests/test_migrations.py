@@ -26,7 +26,7 @@ def test_migrations_up_down_up(alembic_cfg):
     engine = create_engine(f"sqlite:///{db_path}")
     tables = set(inspect(engine).get_table_names())
     assert {"users", "user_saves", "sync_history", "audit_logs",
-            "content_versions", "suggestion_feedback", "alembic_version"} <= tables
+            "content_versions", "suggestion_feedback", "game_events", "alembic_version"} <= tables
 
     # Phase 1 migration seeds the bundled v1 verbatim.
     bundled = Path(__file__).resolve().parents[1] / "content" / "content.json"
@@ -45,9 +45,10 @@ def test_migrations_up_down_up(alembic_cfg):
     tables = set(inspect(engine).get_table_names())
     assert "users" not in tables and "user_saves" not in tables
     assert "content_versions" not in tables and "suggestion_feedback" not in tables
+    assert "game_events" not in tables
 
     command.upgrade(cfg, "head")
     tables = set(inspect(engine).get_table_names())
     assert {"users", "user_saves", "sync_history", "audit_logs",
-            "content_versions", "suggestion_feedback"} <= tables
+            "content_versions", "suggestion_feedback", "game_events"} <= tables
     engine.dispose()

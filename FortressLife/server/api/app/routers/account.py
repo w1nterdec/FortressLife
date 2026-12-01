@@ -15,7 +15,7 @@ from sqlalchemy.orm import Session
 
 from ..database import get_db
 from ..deps import get_current_user, scoped_query
-from ..models import AuditLog, SuggestionFeedback, SyncHistory, User, UserSave
+from ..models import AuditLog, GameEvent, SuggestionFeedback, SyncHistory, User, UserSave
 from ..schemas import DeleteAccountRequest
 
 router = APIRouter(tags=["account"])
@@ -26,6 +26,7 @@ def export_me(current_user: User = Depends(get_current_user), db: Session = Depe
     save = scoped_query(db, UserSave, current_user.id).first()
     history = scoped_query(db, SyncHistory, current_user.id).order_by(SyncHistory.created_at).all()
     feedback = scoped_query(db, SuggestionFeedback, current_user.id).order_by(SuggestionFeedback.created_at).all()
+    game_events = scoped_query(db, GameEvent, current_user.id).order_by(GameEvent.created_at).all()
     return {
         "service": "fortresslife-sync-api",
         "exported_at": datetime.now(timezone.utc).isoformat(),
@@ -69,6 +70,18 @@ def export_me(current_user: User = Depends(get_current_user), db: Session = Depe
             }
             for f in feedback
         ],
+        "game_events": [
+            {
+                "id": e.id,
+                "type": e.type,
+                "logical_date": e.logical_date,
+                "device_id": e.device_id,
+                "stones_delta": e.stones_delta,
+                "result": json.loads(e.payload_json),
+                "created_at": e.created_at.isoformat(),
+            }
+            for e in game_events
+        ],
     }
 
 
@@ -82,6 +95,7 @@ def delete_me(payload: DeleteAccountRequest, current_user: User = Depends(get_cu
     user_id = current_user.id
     db.query(SyncHistory).filter(SyncHistory.user_id == user_id).delete()
     db.query(SuggestionFeedback).filter(SuggestionFeedback.user_id == user_id).delete()
+    db.query(GameEvent).filter(GameEvent.user_id == user_id).delete()
     db.query(UserSave).filter(UserSave.user_id == user_id).delete()
     db.query(AuditLog).filter(AuditLog.user_id == user_id).delete()
     db.query(User).filter(User.id == user_id).delete()
