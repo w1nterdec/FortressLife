@@ -1,0 +1,144 @@
+# 筑基人生 · FortressLife
+
+一款**单机离线**的现实健康养成 App。把用户每天手动录入的真实行为，换算成六个身体分区（睡眠、运动、饮食、用眼、口腔、心理）的"侵蚀度"，用守城隐喻替代打卡清单。
+
+- **零联网**：Manifest 不声明 `INTERNET`，构建期有 `verifyOffline` 网关强制拦截网络依赖与 URL 字面量，源码中另有一道静态扫描测试兜底。
+- **零账号**：无登录、无云同步，所有数据仅存本机。
+- **零权限**：唯一权限是 `VIBRATE`。备份导入导出走系统 SAF，不需要存储权限。
+
+| 项 | 值 |
+|---|---|
+| 包名 | `com.fortresslife.foundlife` |
+| 技术栈 | Kotlin 2.0 + Jetpack Compose |
+| minSdk / targetSdk | 26（Android 8.0）/ 35 |
+| 当前版本 | `3.0.0-PhaseB`（versionCode 4） |
+| 构建 | Gradle 8.9，JDK 17，Android SDK Platform 35 |
+
+---
+
+## 截图
+
+<p align="center">
+  <img src="FortressLife/03_Screenshots/screenshots/03_home.png" width="200" alt="首页" />
+  <img src="FortressLife/03_Screenshots/screenshots/04_tasks.png" width="200" alt="今日任务" />
+  <img src="FortressLife/03_Screenshots/screenshots/06_calendar.png" width="200" alt="日历" />
+</p>
+
+完整截图见 `FortressLife/03_Screenshots/`，其中 `screenshots/index.html` 是横滑画廊，浏览器直接打开即可浏览；`v3-phase-a/` 与 `v3-phase-b/` 是 v3.0 改版后的界面基线（含 320dp 窄屏、200% 字体、深色模式）。
+
+---
+
+## 目录结构
+
+```
+.
+├── FortressLife/
+│   ├── 00_请先读我.txt          交付包说明（v1.0 与 v2.0+ 的产物对应关系）
+│   ├── 01_APK/                  已编译安装包
+│   ├── 02_Source/fortresslife/  完整可编译 Android 工程
+│   ├── 03_Screenshots/          真机运行截图
+│   └── 04_Docs/                 技术方案、变更说明、验收报告、测试清单、许可证
+└── .workbuddy/                  构建过程记录
+```
+
+### 可直接安装的 APK
+
+| 文件 | 版本 | 说明 |
+|---|---|---|
+| `FortressLife_v3.0.0-PhaseB-debug.apk` | 3.0.0-PhaseB | **最新**，v3.0 UI 改造 Phase A + Phase B |
+| `FortressLife_v3.0.0-PhaseA-debug.apk` | 3.0.0-PhaseA | 设计系统与核心三界面改版 |
+| `FortressLife_v2.0-debug.apk` | 2.0.0 | v2.0 收官版（P0+P1+P2） |
+| `FortressLife_v2.0-B6-debug.apk` | 2.0.0 | v2.0 视觉与质量收官中间稿 |
+| `FortressLife_v2.0-B1-debug.apk` | 2.0.0 | v2.0 首批（P0） |
+| `app-debug.apk` | 1.0.0 | v1.0 基线，**不能用于验收 v2.0+ 代码** |
+
+均为 debug 签名，安装时需允许"未知来源应用"。正式上架需自行配置 release keystore。
+
+---
+
+## 构建
+
+```bash
+cd FortressLife/02_Source/fortresslife
+
+# 1. 指向本机 SDK（工程内未附带 local.properties）
+echo "sdk.dir=/path/to/Android/sdk" > local.properties
+
+# 2. 编译
+./gradlew :app:assembleDebug
+# 产物：app/build/outputs/apk/debug/app-debug.apk
+
+# 3. 测试（85 条，含 Robolectric 启动冒烟与页面截图）
+./gradlew :app:testDebugUnitTest
+```
+
+环境：JDK 17、Android SDK Platform 35、Build-Tools 35.0.0。Gradle wrapper 已内置，首次构建会自动下载依赖（约 130 MB）。
+
+一份 `build-apk.sh` 放在工程根目录，可直接一键复现构建。
+
+---
+
+## 架构
+
+```
+app/src/main/java/com/fortresslife/foundlife/
+├── core/time/        时间源、时间防篡改守卫、游戏时钟
+├── data/
+│   ├── model/        数据模型 + 阈值常量 + 状态机纯函数
+│   ├── content/      内置内容包（任务 / 事件 / 关卡 / 成就 / 知识库）
+│   ├── SaveStore     原子写 JSON 存档（tmp → fsync → rename + 备份轮转）
+│   ├── BackupManager SAF 导入导出
+│   └── PdfExporter   平台 PdfDocument 自绘 A4，零第三方库
+├── domain/
+│   ├── engine/       侵蚀、红灯、关卡、事件、检修、训练、结算、成就
+│   └── economy/      皮肤购买
+└── ui/
+    ├── art/          插图占位系统（放同名 drawable 即自动替换）
+    ├── components/   通用组件 + 三种强制弹窗
+    ├── screens/      页面
+    └── nav/          路由与模态仲裁（红灯 > 时间 > 事件）
+```
+
+---
+
+## 设计红线
+
+这几条是产品设计的硬约束，由测试和构建任务保证不被破坏：
+
+| 红线 | 保障方式 |
+|---|---|
+| 无网络 | Manifest 无 `INTERNET`；`verifyOffline` 构建任务扫描依赖与 URL 字面量；`RedLineStaticTest` 再扫一遍 |
+| 基石不降侵蚀 | `EconomyEngine` 不 import 任何侵蚀类型；红灯期任务增量恒为 0（引擎内硬编码） |
+| 打卡不解除红灯 | `RedLightMachine.tryClear` 只读"已就医 + 72 小时"，不读任何打卡数据 |
+| 无完美主义成就 | `ContentIntegrityTest` 断言不存在 STREAK / PERFECT / ZERO_EROSION 类条件 |
+| 不编造手册说法 | 每条建议绑定 `manualAnchor`，测试断言锚点必须命中知识库；违禁词扫描 |
+
+---
+
+## 已知缺口
+
+1. **没有二进制插图**——界面插画全部是 Canvas 绘制的几何占位图，按 `04_Docs/res_readme.md` 的命名放入 `res/drawable-nodpi/` 即自动替换，无需改代码。
+2. **没有音效**——`res/raw` 为空，无音频播放代码。
+3. **未做真机验证**——PDF 中文渲染、SAF 文件选择器、edge-to-edge 安全区需真机确认（模拟器的 DocumentsUI 行为有差异）。
+
+---
+
+## 文档索引
+
+| 文档 | 内容 |
+|---|---|
+| `04_Docs/FortressLife_工程方案.md` | 技术栈、权限、页面、数据模型、红线 |
+| `04_Docs/FortressLife_v2.0_P0_变更说明.md` | 核心正确性与红线加固 |
+| `04_Docs/FortressLife_v2.0_P1_构建与发布可信.md` | release 签名、CI、红线网关 |
+| `04_Docs/FortressLife_v2.0_P2_界面与无障碍.md` | UI 时间口径、TalkBack、动态字体 |
+| `04_Docs/FortressLife_v2.0_打包验收报告.md` | 148 条测试的打包验收记录 |
+| `04_Docs/FortressLife_v3.0_UI改造方向.md` | v3.0 设计系统与改版方向 |
+| `04_Docs/FortressLife_资源清单与测试用例.md` | 美术资源清单 + 红线测试用例 |
+| `04_Docs/test_checklist.md` | 上线前测试清单 |
+| `04_Docs/THIRD_PARTY_LICENSES.md` | 第三方字体与图标许可证 |
+
+---
+
+## 许可
+
+代码为项目自有产出。字体（Noto Sans SC）与图标按 `04_Docs/THIRD_PARTY_LICENSES.md` 记录的方式分发。文本内容基于《男性长期保养手册 · 20 岁版》，**不构成医疗建议**。
