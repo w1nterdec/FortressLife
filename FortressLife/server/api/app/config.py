@@ -10,7 +10,16 @@ the Android app and does NOT relax its offline gate — the app keeps
 working exactly as before. Wiring a sync client into the app is a
 later phase and a deliberate product decision by the owner.
 """
+from urllib.parse import urlparse
+
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+# Publicly-known dev defaults. They are committed in this file, so anyone
+# reading the repo knows them. Development and tests keep working with
+# them, but production refuses to start with them (see
+# validate_production_settings below).
+DEFAULT_JWT_SECRET = "dev-secret-change-me"
+DEFAULT_DATABASE_URL = "postgresql://fortress:fortress@postgres:5432/fortress"
 
 
 class Settings(BaseSettings):
@@ -20,13 +29,14 @@ class Settings(BaseSettings):
     environment: str = "development"  # development | production
     debug: bool = False
 
-    # Postgres — Compose default: postgresql://fortress:fortress@postgres:5432/fortress
-    database_url: str = "postgresql://fortress:fortress@postgres:5432/fortress"
+    # Postgres. The default URL below is dev-only — production requires
+    # a real DATABASE_URL / POSTGRES_PASSWORD from the environment.
+    database_url: str = DEFAULT_DATABASE_URL
     # For local fallback verification only (no Postgres in this sandbox):
     # set DATABASE_URL=sqlite:///./fortress-dev.db
     redis_url: str = "redis://localhost:6379/0"
 
-    jwt_secret: str = "dev-secret-change-me"
+    jwt_secret: str = DEFAULT_JWT_SECRET
     jwt_algorithm: str = "HS256"
     access_token_expire_minutes: int = 30
     refresh_token_expire_days: int = 30
@@ -62,4 +72,31 @@ class Settings(BaseSettings):
         return self.environment == "production"
 
 
+def validate_production_settings(cfg: "Settings") -> None:
+    """Refuse to start in production with publicly-known default secrets.
+
+    The dev defaults (``jwt_secret`` ``dev-secret-change-me`` and the
+    ``fortress``/``fortress`` Postgres password in the default
+    DATABASE_URL) are committed in this file, so anyone reading the repo
+    knows them. In production they must be replaced by real values from
+    the environment; otherwise the server will not start at all.
+    Development and tests are unaffected.
+    """
+    if not cfg.is_production:
+        return
+    if not cfg.jwt_secret or cfg.jwt_secret == DEFAULT_JWT_SECRET:
+        raise RuntimeError(
+            "Refusing to start in production with the default JWT secret: "
+            "set a real JWT_SECRET in the environment."
+        )
+    password = urlparse(cfg.database_url).password
+    if not password or password == "fortress":
+        raise RuntimeError(
+            "Refusing to start in production with the default/empty Postgres "
+            "password: set a real DATABASE_URL (or POSTGRES_PASSWORD) in the "
+            "environment."
+        )
+
+
 settings = Settings()
+validate_production_settings(settings)
