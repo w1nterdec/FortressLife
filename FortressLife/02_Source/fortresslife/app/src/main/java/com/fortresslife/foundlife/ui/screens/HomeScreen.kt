@@ -253,6 +253,7 @@ fun HomeScreen(
     onSubmit: () -> Unit = {},
     onOpenRecords: () -> Unit = onOpenTasks,
     onOpenFortress: () -> Unit = onOpenLevels,
+    onOpenGrove: () -> Unit = {},
 ) {
     val c = LocalFortressColors.current
     val fontScale = LocalDensity.current.fontScale
@@ -337,6 +338,13 @@ fun HomeScreen(
                                 },
                             )
                             DropdownMenuItem(
+                                text = { Text("我的森林") },
+                                onClick = {
+                                    menuOpen = false
+                                    onOpenGrove()
+                                },
+                            )
+                            DropdownMenuItem(
                                 text = { Text("主线关卡") },
                                 onClick = {
                                     menuOpen = false
@@ -354,6 +362,10 @@ fun HomeScreen(
                     }
                 },
             )
+        }
+
+        item {
+            GroveEntryCard(save = save, bundle = bundle, onClick = onOpenGrove)
         }
 
         item {

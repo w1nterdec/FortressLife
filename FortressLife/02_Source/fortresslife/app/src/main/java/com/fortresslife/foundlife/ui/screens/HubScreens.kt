@@ -101,6 +101,13 @@ fun FortressHubScreen(
                     onClick = { onNavigate("levels") },
                 )
 
+                DataSectionLabel(text = "森林")
+                HubRow(
+                    title = "我的森林",
+                    subtitle = "六棵树 · 由侵蚀与连续天数推导",
+                    onClick = { onNavigate("grove") },
+                )
+
                 DataSectionLabel(text = "收集")
                 HubRow(
                     title = "故事集",

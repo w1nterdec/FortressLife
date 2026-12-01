@@ -34,6 +34,7 @@ import com.fortresslife.foundlife.ui.components.TamperDialog
 import com.fortresslife.foundlife.ui.components.EventDialog
 import com.fortresslife.foundlife.ui.screens.CalendarScreen
 import com.fortresslife.foundlife.ui.screens.FortressHubScreen
+import com.fortresslife.foundlife.ui.screens.GroveScreen
 import com.fortresslife.foundlife.ui.screens.HomeScreen
 import com.fortresslife.foundlife.ui.screens.KnowledgeScreen
 import com.fortresslife.foundlife.ui.screens.LevelDetailScreen
@@ -147,6 +148,7 @@ fun FortressNavHost(vm: GameViewModel) {
                         onSubmit = vm::submitDay,
                         onOpenRecords = { navController.navigate("records") },
                         onOpenFortress = { navController.navigate("fortress") },
+                        onOpenGrove = { navController.navigate("grove") },
                     )
                 }
 
@@ -164,6 +166,16 @@ fun FortressNavHost(vm: GameViewModel) {
                     FortressHubScreen(
                         save = save,
                         onNavigate = { navController.navigate(it) },
+                    )
+                }
+
+                composable("grove") {
+                    val save = ui.save ?: return@composable
+                    GroveScreen(
+                        save = save,
+                        bundle = vm.content,
+                        onBack = { navController.popBackStack() },
+                        onZoneClick = { navController.navigate("zone/${it.name}") },
                     )
                 }
 

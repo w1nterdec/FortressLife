@@ -13,7 +13,7 @@
 | 包名 | `com.fortresslife.foundlife` |
 | 技术栈 | Kotlin 2.0 + Jetpack Compose |
 | minSdk / targetSdk | 26（Android 8.0）/ 35 |
-| 当前版本 | `3.0.0-PhaseB`（versionCode 4） |
+| 当前版本 | `3.1.0`（versionCode 5，新增原生「森林 / Grove」页） |
 | 构建 | Gradle 8.9，JDK 17，Android SDK Platform 35 |
 
 ---
