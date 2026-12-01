@@ -46,6 +46,7 @@ class User(Base):
 
     save = relationship("UserSave", back_populates="user", uselist=False, cascade="all, delete-orphan")
     sync_history = relationship("SyncHistory", back_populates="user", cascade="all, delete-orphan")
+    suggestion_feedback = relationship("SuggestionFeedback", back_populates="user", cascade="all, delete-orphan")
 
 
 class UserSave(Base):
@@ -93,3 +94,51 @@ class AuditLog(Base):
     action: Mapped[str] = mapped_column(String(100), nullable=False)
     result: Mapped[str] = mapped_column(String(50), nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, nullable=False)
+
+
+class ContentVersion(Base):
+    """One row per published (or staged) content bundle — Phase 1.
+
+    A bundle is the app's full content.json (tasks, events, levels,
+    achievements, knowledge, exercises, suggestionRules). Versions
+    are append-only: publishing never overwrites an existing row, so
+    a client pinned to an old version can always fetch it back.
+    ``version`` is the server-assigned integer (1 = the bundled v1
+    shipped with the app, seeded verbatim from api/content/content.json).
+    ``published`` is False only for a staged draft; the publish
+    endpoint always creates published rows, and the public bundle
+    endpoints only ever serve published rows.
+    """
+    __tablename__ = "content_versions"
+
+    version: Mapped[int] = mapped_column(Integer, primary_key=True)
+    bundle_json: Mapped[str] = mapped_column(Text, nullable=False)  # full content JSON, stored verbatim
+    sha256: Mapped[str] = mapped_column(String(64), nullable=False)
+    size_bytes: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    published: Mapped[bool] = mapped_column(nullable=False, default=True)
+    changelog: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    created_by: Mapped[str | None] = mapped_column(String(255), nullable=True)  # admin email
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, nullable=False)
+    published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class SuggestionFeedback(Base):
+    """One row per user reaction to a suggestion — Phase 1.
+
+    Only used to tune the suggestion engine later (which suggestions
+    get acted on, which get dismissed). No fake rows are ever seeded.
+    Deleted with the account.
+    """
+    __tablename__ = "suggestion_feedback"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    user_id: Mapped[str] = mapped_column(String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    suggestion_id: Mapped[str] = mapped_column(String(200), nullable=False)
+    zone: Mapped[str] = mapped_column(String(50), nullable=False)
+    outcome: Mapped[str] = mapped_column(String(20), nullable=False)  # acted | dismissed
+    note: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, nullable=False)
+
+    user = relationship("User", back_populates="suggestion_feedback")
+
+    __table_args__ = (Index("ix_suggestion_feedback_user_created", "user_id", "created_at"),)

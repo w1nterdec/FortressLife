@@ -9,6 +9,7 @@ from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
+from .config import settings
 from .database import SessionLocal, get_db
 from .models import User
 from .security import ACCESS, decode_token
@@ -35,6 +36,23 @@ def get_current_user(
 def scoped_query(db: Session, model, user_id: str):
     """Business queries go through here so user_id filtering is never forgotten."""
     return db.query(model).filter(model.user_id == user_id)
+
+
+def is_admin(user: User) -> bool:
+    """Admin = the user's email is listed in ADMIN_EMAILS (env).
+
+    There is no separate admin role or API key; ADMIN_EMAILS is the
+    single mechanism, documented in .env.example. Empty ADMIN_EMAILS
+    means nobody can publish.
+    """
+    return user.email.lower() in settings.admin_email_set
+
+
+def require_admin(current_user: User = Depends(get_current_user)) -> User:
+    if not is_admin(current_user):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN,
+                            detail="admin only: your email is not listed in ADMIN_EMAILS")
+    return current_user
 
 
 def get_session_factory():

@@ -1,8 +1,10 @@
-"""Migration test — Alembic up / down / up creates all Phase 0 tables."""
+"""Migration test — Alembic up / down / up creates all Phase 0 + Phase 1 tables,
+and the Phase 1 migration seeds the bundled content v1 verbatim."""
+import hashlib
 from pathlib import Path
 
 import pytest
-from sqlalchemy import create_engine, inspect
+from sqlalchemy import create_engine, inspect, text
 
 
 @pytest.fixture()
@@ -23,13 +25,29 @@ def test_migrations_up_down_up(alembic_cfg):
     command.upgrade(cfg, "head")
     engine = create_engine(f"sqlite:///{db_path}")
     tables = set(inspect(engine).get_table_names())
-    assert {"users", "user_saves", "sync_history", "audit_logs", "alembic_version"} <= tables
+    assert {"users", "user_saves", "sync_history", "audit_logs",
+            "content_versions", "suggestion_feedback", "alembic_version"} <= tables
+
+    # Phase 1 migration seeds the bundled v1 verbatim.
+    bundled = Path(__file__).resolve().parents[1] / "content" / "content.json"
+    raw = bundled.read_bytes()
+    with engine.connect() as conn:
+        row = conn.execute(
+            text("SELECT version, sha256, size_bytes, published FROM content_versions")
+        ).fetchone()
+    assert row is not None
+    assert row[0] == 1
+    assert row[1] == hashlib.sha256(raw).hexdigest()
+    assert row[2] == len(raw)
+    assert row[3] in (1, True)
 
     command.downgrade(cfg, "base")
     tables = set(inspect(engine).get_table_names())
     assert "users" not in tables and "user_saves" not in tables
+    assert "content_versions" not in tables and "suggestion_feedback" not in tables
 
     command.upgrade(cfg, "head")
     tables = set(inspect(engine).get_table_names())
-    assert {"users", "user_saves", "sync_history", "audit_logs"} <= tables
+    assert {"users", "user_saves", "sync_history", "audit_logs",
+            "content_versions", "suggestion_feedback"} <= tables
     engine.dispose()

@@ -38,6 +38,16 @@ class Settings(BaseSettings):
     # Balance.MAX_BACKUP_BYTES is 8 MiB; the server matches it.
     max_save_bytes: int = 8 * 1024 * 1024
 
+    # Content publishing (Phase 1): comma-separated emails whose accounts
+    # may POST /content/publish. Empty = nobody can publish. This is
+    # the admin mechanism — there is no separate admin role or API key.
+    # Set it in .env, e.g. ADMIN_EMAILS=owner@example.com
+    admin_emails: str = ""
+
+    @property
+    def admin_email_set(self) -> set[str]:
+        return {e.strip().lower() for e in self.admin_emails.split(",") if e.strip()}
+
     @property
     def is_production(self) -> bool:
         return self.environment == "production"

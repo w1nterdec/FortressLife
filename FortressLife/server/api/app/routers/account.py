@@ -15,7 +15,7 @@ from sqlalchemy.orm import Session
 
 from ..database import get_db
 from ..deps import get_current_user, scoped_query
-from ..models import AuditLog, SyncHistory, User, UserSave
+from ..models import AuditLog, SuggestionFeedback, SyncHistory, User, UserSave
 from ..schemas import DeleteAccountRequest
 
 router = APIRouter(tags=["account"])
@@ -25,6 +25,7 @@ router = APIRouter(tags=["account"])
 def export_me(current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     save = scoped_query(db, UserSave, current_user.id).first()
     history = scoped_query(db, SyncHistory, current_user.id).order_by(SyncHistory.created_at).all()
+    feedback = scoped_query(db, SuggestionFeedback, current_user.id).order_by(SuggestionFeedback.created_at).all()
     return {
         "service": "fortresslife-sync-api",
         "exported_at": datetime.now(timezone.utc).isoformat(),
@@ -58,6 +59,16 @@ def export_me(current_user: User = Depends(get_current_user), db: Session = Depe
             }
             for h in history
         ],
+        "suggestion_feedback": [
+            {
+                "suggestion_id": f.suggestion_id,
+                "zone": f.zone,
+                "outcome": f.outcome,
+                "note": f.note,
+                "created_at": f.created_at.isoformat(),
+            }
+            for f in feedback
+        ],
     }
 
 
@@ -70,6 +81,7 @@ def delete_me(payload: DeleteAccountRequest, current_user: User = Depends(get_cu
     email_hash = hashlib.sha256(current_user.email.encode("utf-8")).hexdigest()
     user_id = current_user.id
     db.query(SyncHistory).filter(SyncHistory.user_id == user_id).delete()
+    db.query(SuggestionFeedback).filter(SuggestionFeedback.user_id == user_id).delete()
     db.query(UserSave).filter(UserSave.user_id == user_id).delete()
     db.query(AuditLog).filter(AuditLog.user_id == user_id).delete()
     db.query(User).filter(User.id == user_id).delete()

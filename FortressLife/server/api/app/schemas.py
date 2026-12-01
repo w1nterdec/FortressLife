@@ -79,3 +79,66 @@ class SyncStatusResponse(BaseModel):
 
 class DeleteAccountRequest(BaseModel):
     confirm: str = Field(description="must equal the account's own email address")
+
+
+class ContentPublishRequest(BaseModel):
+    """Publish a new content bundle (admin only).
+
+    ``bundle`` is the full content JSON (same shape as the bundled
+    v1). The server assigns the version number (max + 1) and stamps
+    it into the stored bundle; the bundle's own ``version`` field is
+    ignored for numbering. ``changelog`` is a short human note.
+    """
+    bundle: dict[str, Any]
+    changelog: str | None = Field(default=None, max_length=500)
+
+
+class ContentVersionResponse(BaseModel):
+    version: int
+    sha256: str
+    bytes: int
+    counts: dict[str, int]
+    published: bool
+    changelog: str | None
+
+
+class ContentPublishResponse(BaseModel):
+    version: int
+    sha256: str
+    bytes: int
+    counts: dict[str, int]
+    published: bool
+    changelog: str | None
+
+
+class SuggestionResponse(BaseModel):
+    id: str
+    zone: str
+    headline: str
+    reason: str
+    action: str
+    confidence: str  # low | medium | high
+    source: str  # personal_baseline | generic_fallback
+
+
+class SuggestionsResponse(BaseModel):
+    suggestions: list[SuggestionResponse]
+    history_days: int
+    window_days: int
+    personalised: bool
+    sync_count: int
+
+
+class SuggestionFeedbackRequest(BaseModel):
+    suggestion_id: str = Field(min_length=1, max_length=200)
+    zone: str = Field(min_length=1, max_length=50)
+    outcome: str = Field(description="'acted' or 'dismissed'")
+    note: str | None = Field(default=None, max_length=500)
+
+
+class SuggestionFeedbackResponse(BaseModel):
+    id: str
+    suggestion_id: str
+    zone: str
+    outcome: str
+    created_at: str
