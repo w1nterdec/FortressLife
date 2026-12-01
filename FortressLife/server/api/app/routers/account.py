@@ -1,0 +1,78 @@
+"""Account data rights — Backend Phase 0.
+
+- GET /me/export: full JSON export of the user's server-side data
+  (account, latest save, sync history). No passwords, no tokens.
+- DELETE /me: deletes the account and ALL of its server data
+  (save, sync history, audit rows). Requires {"confirm": "<email>"}
+  — the account's own email — so a stray tap cannot wipe an account.
+"""
+import hashlib
+import json
+from datetime import datetime, timezone
+
+from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy.orm import Session
+
+from ..database import get_db
+from ..deps import get_current_user, scoped_query
+from ..models import AuditLog, SyncHistory, User, UserSave
+from ..schemas import DeleteAccountRequest
+
+router = APIRouter(tags=["account"])
+
+
+@router.get("/me/export")
+def export_me(current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    save = scoped_query(db, UserSave, current_user.id).first()
+    history = scoped_query(db, SyncHistory, current_user.id).order_by(SyncHistory.created_at).all()
+    return {
+        "service": "fortresslife-sync-api",
+        "exported_at": datetime.now(timezone.utc).isoformat(),
+        "user": {
+            "id": current_user.id,
+            "email": current_user.email,
+            "nickname": current_user.nickname,
+            "created_at": current_user.created_at.isoformat(),
+        },
+        "save": (
+            {
+                "version": save.version,
+                "device_id": save.device_id,
+                "save_id": save.save_id,
+                "schema_version": save.schema_version,
+                "client_updated_at": save.client_updated_at,
+                "updated_at": save.updated_at.isoformat(),
+                "size_bytes": save.size_bytes,
+                "save": json.loads(save.save_json),
+            }
+            if save else None
+        ),
+        "sync_history": [
+            {
+                "version": h.version,
+                "base_version": h.base_version,
+                "device_id": h.device_id,
+                "result": h.result,
+                "size_bytes": h.size_bytes,
+                "created_at": h.created_at.isoformat(),
+            }
+            for h in history
+        ],
+    }
+
+
+@router.delete("/me")
+def delete_me(payload: DeleteAccountRequest, current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    if payload.confirm != current_user.email:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="confirm must equal your account email")
+    # Keep exactly one audit row (hashed email, no PII) so a deletion
+    # itself leaves a trace; everything else belonging to the user goes.
+    email_hash = hashlib.sha256(current_user.email.encode("utf-8")).hexdigest()
+    user_id = current_user.id
+    db.query(SyncHistory).filter(SyncHistory.user_id == user_id).delete()
+    db.query(UserSave).filter(UserSave.user_id == user_id).delete()
+    db.query(AuditLog).filter(AuditLog.user_id == user_id).delete()
+    db.query(User).filter(User.id == user_id).delete()
+    db.add(AuditLog(user_id=None, actor="system", action="account.delete", result=f"ok:{email_hash[:16]}"))
+    db.commit()
+    return {"deleted": True}

@@ -1,0 +1,10 @@
+# FortressLife sync reverse proxy — Phase 0, local only.
+# The Compose file binds Caddy to 127.0.0.1:8080 with plain HTTP.
+# When a real domain exists, replace the block below with:
+#   {$FORTRESS_DOMAIN} {
+#       reverse_proxy api:8000
+#   }
+# and Caddy will issue/renew a real certificate automatically.
+:80 {
+    reverse_proxy api:8000
+}
