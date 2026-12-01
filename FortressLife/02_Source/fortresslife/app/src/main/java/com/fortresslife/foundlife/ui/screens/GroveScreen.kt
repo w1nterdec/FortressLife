@@ -228,7 +228,7 @@ private fun GroveSceneCard(
             Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
-                .padding(horizontal = 6.dp, bottom = DesignTokens.Space.Sm),
+                .padding(start = 6.dp, end = 6.dp, bottom = DesignTokens.Space.Sm),
             verticalAlignment = Alignment.Bottom,
         ) {
             trees.forEach { tree ->
@@ -442,10 +442,10 @@ fun TreeArt(
         }
         if (stage == GroveStage.FLOURISHING) {
             listOf(
-                Offset(-0.55f, -0.55f),
-                Offset(0.55f, -0.35f),
-                Offset(0.10f, -1.15f),
-                Offset(-0.20f, 0.25f),
+                -0.55f to -0.55f,
+                0.55f to -0.35f,
+                0.10f to -1.15f,
+                -0.20f to 0.25f,
             ).forEach { (dx, dy) ->
                 drawCircle(Color(0xFFFFE9A8), w * 0.022f, Offset(cx + dx * r, canopyCy + dy * r))
             }

@@ -91,7 +91,7 @@ object GroveEngine {
         val lastTended = doneDates.maxOrNull()
         var streak = 0
         if (lastTended != null) {
-            var cursor = lastTended
+            var cursor: LocalDate = lastTended
             while (doneDates.contains(cursor)) {
                 streak += 1
                 cursor = cursor.minusDays(1)
