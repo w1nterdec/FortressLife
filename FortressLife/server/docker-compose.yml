@@ -2,13 +2,16 @@ services:
   postgres:
     image: postgres:16-alpine
     environment:
-      POSTGRES_USER: ${POSTGRES_USER:-fortress}
+      # No defaults here on purpose: Compose fails (:?) unless these are
+      # set in .env, so the server can never silently run with the
+      # publicly-known dev credentials. See server/.env.example.
+      POSTGRES_USER: ${POSTGRES_USER:?set POSTGRES_USER in .env}
       POSTGRES_PASSWORD: <redacted>
-      POSTGRES_DB: ${POSTGRES_DB:-fortress}
+      POSTGRES_DB: ${POSTGRES_DB:?set POSTGRES_DB in .env}
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-fortress}"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:?set POSTGRES_USER in .env}"]
       interval: 5s
       timeout: 3s
       retries: 12
@@ -29,9 +32,9 @@ services:
   api:
     build: ./api
     environment:
-      DATABASE_URL: postgresql://${POSTGRES_USER:-fortress}:${POSTGRES_PASSWORD:-fortress}@postgres:5432/${POSTGRES_DB:-fortress}
+      DATABASE_URL: postgresql://${POSTGRES_USER:?set POSTGRES_USER in .env}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:?set POSTGRES_DB in .env}
       REDIS_URL: redis://redis:6379/0
-      JWT_SECRET: ${JWT_SECRET:-dev-secret-change-me}
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
       ENVIRONMENT: ${ENVIRONMENT:-development}
     depends_on:
       postgres:
@@ -48,9 +51,9 @@ services:
       context: .
       dockerfile: worker/Dockerfile
     environment:
-      DATABASE_URL: postgresql://${POSTGRES_USER:-fortress}:${POSTGRES_PASSWORD:-fortress}@postgres:5432/${POSTGRES_DB:-fortress}
+      DATABASE_URL: postgresql://${POSTGRES_USER:?set POSTGRES_USER in .env}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:?set POSTGRES_DB in .env}
       REDIS_URL: redis://redis:6379/0
-      JWT_SECRET: ${JWT_SECRET:-dev-secret-change-me}
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
       ENVIRONMENT: ${ENVIRONMENT:-development}
     depends_on:
       postgres:
