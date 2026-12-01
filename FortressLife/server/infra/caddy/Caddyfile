@@ -1,10 +1,15 @@
-# FortressLife sync reverse proxy — Phase 0, local only.
-# The Compose file binds Caddy to 127.0.0.1:8080 with plain HTTP.
-# When a real domain exists, replace the block below with:
-#   {$FORTRESS_DOMAIN} {
-#       reverse_proxy api:8000
-#   }
-# and Caddy will issue/renew a real certificate automatically.
+# FortressLife —— Caddy：静态 Web 前端 + API 反代
+# 本地（Compose 把 Caddy 绑在 127.0.0.1:8080，明文 HTTP）：
+#   /api/* → api:8000（去掉 /api 前缀）；其余 → /srv/web（SPA 回退 index.html）
+# 生产：把 `:80` 换成 `{$FORTRESS_DOMAIN}`，同样两个 handle，Caddy 自动签发证书。
 :80 {
-    reverse_proxy api:8000
+    handle /api/* {
+        uri strip_prefix /api
+        reverse_proxy api:8000
+    }
+    handle {
+        root * /srv/web
+        try_files {path} /index.html
+        file_server
+    }
 }

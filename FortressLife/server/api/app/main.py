@@ -20,7 +20,9 @@ import logging
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 
+from .config import settings
 from .logging_config import configure_logging
 from .routers import account, auth, content, game, health, notifications, suggestions, sync
 
@@ -36,6 +38,17 @@ async def lifespan(_app: FastAPI):
 
 
 app = FastAPI(title="FortressLife Sync API", version="0.4.0", lifespan=lifespan)
+
+# Optional CORS for local development of server/web (same-origin in production).
+_cors = [o.strip() for o in settings.cors_origins.split(",") if o.strip()]
+if _cors:
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=_cors,
+        allow_credentials=False,
+        allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
+        allow_headers=["Authorization", "Content-Type"],
+    )
 
 app.include_router(health.router)
 app.include_router(auth.router)

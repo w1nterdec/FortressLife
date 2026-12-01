@@ -44,6 +44,11 @@ class Settings(BaseSettings):
     api_host: str = "0.0.0.0"
     api_port: int = 8000
 
+    # Web frontend (server/web) — comma-separated allowed CORS origins.
+    # Empty = same-origin only (Caddy serves web/ and proxies /api → api:8000).
+    # Only set this for local development, e.g. http://127.0.0.1:8090
+    cors_origins: str = ""
+
     # Largest GameSave JSON the server accepts (bytes). The app's own
     # Balance.MAX_BACKUP_BYTES is 8 MiB; the server matches it.
     max_save_bytes: int = 8 * 1024 * 1024

@@ -761,7 +761,8 @@ no FCM, no real Android client — see "NOT verified" below):
 2. **Real deployment** — follow "Deployment guide" above on the
    owner's machine; run the backup drill there; then one week of
    real-device internal testing with no data loss.
-3. **Frontend (Grove forest view)** — the owner will do the
-   frontend himself later. The backend already supplies everything
-   it needs: `GET /game/state` → `grove.trees` (stage, health,
-   streak, last tended per zone).
+3. **Frontend (Grove forest view)** — **built**: `server/web/` is a zero-dependency
+   static SPA (login, six-tree grove, zone cards, tasks, suggestions, ledger,
+   notification settings, import/export) served by Caddy with `/api` reverse-proxied.
+   See `server/web/README.md`. It reads `GET /game/state` → `grove.trees`
+   (stage / health / streak / last tended per zone); nothing new is stored.

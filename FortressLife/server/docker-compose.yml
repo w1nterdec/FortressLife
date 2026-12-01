@@ -64,11 +64,14 @@ services:
 
   caddy:
     image: caddy:2-alpine
+    environment:
+      FORTRESS_DOMAIN: ${FORTRESS_DOMAIN:-}
     ports:
       # Local only for Phase 0. No real domain, no public TLS yet.
       - "127.0.0.1:8080:80"
     volumes:
       - ./infra/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./web:/srv/web:ro
       - caddydata:/data
     depends_on: [api]
     networks: [fortress]
