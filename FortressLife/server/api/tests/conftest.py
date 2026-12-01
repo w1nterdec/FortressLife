@@ -15,11 +15,13 @@ from sqlalchemy.orm import sessionmaker
 
 from app.database import Base, get_db
 from app.main import app
+from app.rate_limit import reset_rate_limits
 
 
 @pytest.fixture()
 def client(tmp_path):
     """Fresh scratch DB per test — no shared file, no stale pooled connections."""
+    reset_rate_limits()  # Phase 3: auth rate limits are per-IP; tests share one IP
     db_path = tmp_path / "test.db"
     engine = create_engine(f"sqlite:///{db_path}", connect_args={"check_same_thread": False})
     Base.metadata.create_all(bind=engine)

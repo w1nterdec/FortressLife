@@ -144,6 +144,62 @@ class SuggestionFeedbackResponse(BaseModel):
     created_at: str
 
 
+# --- Notifications (Phase 3) -------------------------------------------------
+
+class DeviceRegisterRequest(BaseModel):
+    """Register one push device. The full token is NEVER stored —
+    only its SHA-256 hash + last 4 chars are kept (see
+    app/notifications.py)."""
+    device_token: str = Field(min_length=10, max_length=500)
+    platform: str = Field(description="'android' or 'ios'")
+
+
+class DeviceRegisterResponse(BaseModel):
+    id: str
+    platform: str
+    token_last4: str
+    created_at: str
+
+
+class NotificationSettingsRequest(BaseModel):
+    enabled: bool | None = None
+    timezone: str | None = Field(default=None, max_length=50)
+    disabled_types: list[str] | None = None  # subset of reminder/red_zone/level_up/comeback
+
+
+class NotificationSettingsResponse(BaseModel):
+    enabled: bool
+    timezone: str
+    disabled_types: list[str]
+    quiet_hours: str = "23:00-07:00"
+    max_per_day: int = 2
+    updated_at: str | None = None
+
+
+class NotificationOutboxItem(BaseModel):
+    id: str
+    type: str
+    title: str
+    body: str
+    reason: str | None
+    status: str
+    logical_date: str | None
+    created_at: str
+    sent_at: str | None
+
+
+class NotificationOutboxResponse(BaseModel):
+    notifications: list[NotificationOutboxItem]
+    count: int
+
+
+class NotificationRunResponse(BaseModel):
+    queued: int
+    skipped_quiet_hours: bool
+    already_sent_today: int
+    decisions: list[dict]
+
+
 # --- Game engine (Phase 2) -------------------------------------------------
 
 class GameActionRequest(BaseModel):

@@ -44,6 +44,15 @@ class Settings(BaseSettings):
     # Set it in .env, e.g. ADMIN_EMAILS=owner@example.com
     admin_emails: str = ""
 
+    # Rate limiting, per IP per hour (Phase 3). See app/rate_limit.py.
+    rate_limit_register_per_hour: int = 30
+    rate_limit_login_per_hour: int = 60
+    rate_limit_refresh_per_hour: int = 120
+
+    # Backups (Phase 3): directory for infra/backup.sh archives.
+    # /health reports the newest archive found here ("never" if none).
+    backup_dir: str = "./backups"
+
     @property
     def admin_email_set(self) -> set[str]:
         return {e.strip().lower() for e in self.admin_emails.split(",") if e.strip()}

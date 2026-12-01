@@ -20,7 +20,7 @@ opposite of what a sync service should do.
 import uuid
 from datetime import datetime, timezone
 
-from sqlalchemy import DateTime, ForeignKey, Index, Integer, String, Text
+from sqlalchemy import Boolean, DateTime, ForeignKey, Index, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .database import Base
@@ -48,6 +48,9 @@ class User(Base):
     sync_history = relationship("SyncHistory", back_populates="user", cascade="all, delete-orphan")
     suggestion_feedback = relationship("SuggestionFeedback", back_populates="user", cascade="all, delete-orphan")
     game_events = relationship("GameEvent", back_populates="user", cascade="all, delete-orphan")
+    notification_devices = relationship("NotificationDevice", back_populates="user", cascade="all, delete-orphan")
+    notification_outbox = relationship("NotificationOutbox", back_populates="user", cascade="all, delete-orphan")
+    notification_setting = relationship("NotificationSetting", back_populates="user", uselist=False, cascade="all, delete-orphan")
 
 
 class UserSave(Base):
@@ -171,3 +174,70 @@ class GameEvent(Base):
     user = relationship("User", back_populates="game_events")
 
     __table_args__ = (Index("ix_game_events_user_created", "user_id", "created_at"),)
+
+
+class NotificationDevice(Base):
+    """One registered push device — Phase 3.
+
+    The full FCM/APNs token is NEVER stored: only its SHA-256 hash
+    (dedup) and last 4 characters (so the user can tell devices
+    apart) are kept. A leaked database cannot yield a usable token.
+    """
+    __tablename__ = "notification_devices"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    user_id: Mapped[str] = mapped_column(String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    token_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    token_last4: Mapped[str] = mapped_column(String(4), nullable=False)
+    platform: Mapped[str] = mapped_column(String(20), nullable=False)  # android | ios
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, onupdate=_now, nullable=False)
+
+    user = relationship("User", back_populates="notification_devices")
+
+    __table_args__ = (Index("ix_notification_devices_user_token", "user_id", "token_hash", unique=True),)
+
+
+class NotificationSetting(Base):
+    """One row per user: notification preferences — Phase 3.
+
+    Defaults: enabled, timezone Asia/Shanghai, no types disabled.
+    Quiet hours (23:00-07:00 local) and the 2/day cap are policy in
+    app/notifications.py, not settings — they cannot be opted out of
+    by a client.
+    """
+    __tablename__ = "notification_settings"
+
+    user_id: Mapped[str] = mapped_column(String(36), ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    enabled: Mapped[bool] = mapped_column(nullable=False, default=True)
+    timezone: Mapped[str] = mapped_column(String(50), nullable=False, default="Asia/Shanghai")
+    disabled_types_json: Mapped[str] = mapped_column(Text, nullable=False, default="[]")
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, onupdate=_now, nullable=False)
+
+    user = relationship("User", back_populates="notification_setting")
+
+
+class NotificationOutbox(Base):
+    """One row per notification the server decided to send — Phase 3.
+
+    ``status``: queued (decided, not yet delivered) | sent (the
+    provider accepted it — with the log provider, "accepted" means
+    "logged what WOULD be sent") | skipped (a later check decided
+    against it; kept for audit). The worker moves queued -> sent.
+    """
+    __tablename__ = "notification_outbox"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    user_id: Mapped[str] = mapped_column(String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    type: Mapped[str] = mapped_column(String(30), nullable=False)  # reminder | red_zone | level_up | comeback
+    title: Mapped[str] = mapped_column(String(200), nullable=False)
+    body: Mapped[str] = mapped_column(Text, nullable=False)
+    reason: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    status: Mapped[str] = mapped_column(String(20), nullable=False, default="queued")
+    logical_date: Mapped[str | None] = mapped_column(String(10), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, nullable=False)
+    sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+    user = relationship("User", back_populates="notification_outbox")
+
+    __table_args__ = (Index("ix_notification_outbox_user_created", "user_id", "created_at"),)

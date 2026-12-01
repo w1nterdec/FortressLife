@@ -155,7 +155,7 @@ def test_game_state_and_ledger(client):
     assert state["server_logical_date"] == TODAY_STR
     assert state["level"]["level_id"] == 1
     assert state["level"]["status"] == "ACTIVE"
-    assert len(state["tasks_today"]) == 14
+    assert len(state["tasks_today"]) == 18  # Phase 3: v2 has 18 tasks
     assert state["wallet"]["stones"] == 10
 
     client.post("/game/task/complete", headers=headers,

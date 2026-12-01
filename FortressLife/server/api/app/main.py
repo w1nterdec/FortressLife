@@ -22,7 +22,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from .logging_config import configure_logging
-from .routers import account, auth, content, game, health, suggestions, sync
+from .routers import account, auth, content, game, health, notifications, suggestions, sync
 
 configure_logging()
 logger = logging.getLogger("fortresslife.api")
@@ -30,12 +30,12 @@ logger = logging.getLogger("fortresslife.api")
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    logger.info("fortresslife sync api starting (phase 2)")
+    logger.info("fortresslife sync api starting (phase 3)")
     yield
     logger.info("fortresslife sync api stopping")
 
 
-app = FastAPI(title="FortressLife Sync API", version="0.3.0", lifespan=lifespan)
+app = FastAPI(title="FortressLife Sync API", version="0.4.0", lifespan=lifespan)
 
 app.include_router(health.router)
 app.include_router(auth.router)
@@ -44,8 +44,9 @@ app.include_router(content.router)
 app.include_router(suggestions.router)
 app.include_router(account.router)
 app.include_router(game.router)
+app.include_router(notifications.router)
 
 
 @app.get("/")
 def root():
-    return {"service": "fortresslife-sync-api", "version": "0.3.0", "docs": "/docs"}
+    return {"service": "fortresslife-sync-api", "version": "0.4.0", "docs": "/docs"}

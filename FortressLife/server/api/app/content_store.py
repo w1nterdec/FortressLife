@@ -16,7 +16,7 @@ from datetime import datetime, timezone
 
 from sqlalchemy.orm import Session
 
-from .content import bundle_bytes, bundle_sha256, load_bundle
+from .content import V2_CHANGELOG, bundle_bytes, bundle_sha256, load_bundle, load_v2_bundle
 from .content_validation import bundle_counts, validate_content_bundle
 from .models import ContentVersion
 
@@ -59,8 +59,40 @@ def ensure_v1_seeded(db: Session) -> ContentVersion | None:
     return row
 
 
+def ensure_v2_published(db: Session) -> ContentVersion | None:
+    """Publish the bundled v2 (Phase 3) if no version >= 2 exists.
+
+    Mirrors the v1 lazy seeding: the first API call that touches
+    content publishes v2 from api/content/content_v2.json (validated
+    at build time by scripts/build_content_v2.py, re-validated here).
+    If an admin already published a version >= 2, nothing happens —
+    the admin's version wins and v2 is never forced over it.
+    Returns the v2 row, or None if the file cannot be read.
+    """
+    ensure_v1_seeded(db)
+    top = db.query(ContentVersion).order_by(ContentVersion.version.desc()).first()
+    if top is not None and top.version >= 2:
+        return top if top.version == 2 else None
+    try:
+        bundle = load_v2_bundle()
+    except FileNotFoundError:
+        return None
+    errors = validate_content_bundle(bundle)
+    if errors:
+        return None
+    stored = dict(bundle)
+    stored["version"] = 2
+    raw = json.dumps(stored, ensure_ascii=False, separators=(",", ":"))
+    row = _store_row(2, raw, published=True, changelog=V2_CHANGELOG,
+                     created_by=None, published_at=_now())
+    db.add(row)
+    db.commit()
+    return row
+
+
 def latest_published(db: Session) -> ContentVersion | None:
     ensure_v1_seeded(db)
+    ensure_v2_published(db)
     return (
         db.query(ContentVersion)
         .filter(ContentVersion.published.is_(True))
@@ -72,6 +104,7 @@ def latest_published(db: Session) -> ContentVersion | None:
 def get_published_version(db: Session, version: int) -> ContentVersion | None:
     """A specific published version, or None if missing/unpublished."""
     ensure_v1_seeded(db)
+    ensure_v2_published(db)
     row = db.query(ContentVersion).filter(ContentVersion.version == version).first()
     if row is None or not row.published:
         return None
@@ -91,6 +124,10 @@ def publish_bundle(db: Session, bundle: dict, changelog: str | None, created_by:
     # Make sure the bundled v1 exists first, so a publish on a fresh
     # DB can never steal version 1 from it.
     ensure_v1_seeded(db)
+    # And the published v2 (Phase 3): a publish on a fresh DB must
+    # never steal version 2 either — otherwise the version number
+    # would depend on which endpoint was called first.
+    ensure_v2_published(db)
     top = db.query(ContentVersion).order_by(ContentVersion.version.desc()).first()
     new_version = (top.version + 1) if top else BUNDLED_VERSION
     stored = dict(bundle)

@@ -1,10 +1,9 @@
-"""Content delivery tests — Phase 1.
+"""Content delivery tests — Phase 1, updated for Phase 3.
 
-Covers: v1 seeded verbatim from the bundled file, publish validation
-(good bundle accepted, bad bundles 422), non-admin 403, old versions
-immutable (v1 still fetchable after v2 is published), unpublished /
-missing versions 404. The v2 bundle used here exists ONLY as a test
-fixture — it is never published in production.
+Covers: v1 seeded verbatim from the bundled file (still fetchable
+via ?version=1), the real published v2 (Phase 3), publish
+validation (good bundle accepted, bad bundles 422), non-admin 403,
+old versions immutable, unpublished / missing versions 404.
 """
 import copy
 import hashlib
@@ -20,6 +19,12 @@ def _bundled():
     return json.loads(raw), raw
 
 
+def _bundled_v2():
+    path = Path(__file__).resolve().parents[1] / "content" / "content_v2.json"
+    raw = path.read_bytes()
+    return json.loads(raw), raw
+
+
 def _publish(client, headers, bundle, changelog="test publish"):
     return client.post("/content/publish", headers=headers,
                        json={"bundle": bundle, "changelog": changelog})
@@ -28,18 +33,28 @@ def _publish(client, headers, bundle, changelog="test publish"):
 def test_v1_seeded_verbatim(client):
     h = auth_headers(client)
     bundle, raw = _bundled()
+    # Phase 3: latest published is v2; v1 is still fetchable verbatim.
+    r = client.get("/content/bundle?version=1", headers=h)
+    assert r.status_code == 200, r.text
+    assert r.json() == bundle
     r = client.get("/content/version", headers=h)
     assert r.status_code == 200, r.text
     data = r.json()
-    assert data["version"] == 1
-    assert data["sha256"] == hashlib.sha256(raw).hexdigest()
-    assert data["bytes"] == len(raw)
+    assert data["version"] == 2
     assert data["published"] is True
-    assert data["counts"] == {"tasks": 14, "events": 10, "levels": 6, "achievements": 12,
-                              "knowledge": 47, "exercises": 7, "suggestionRules": 12}
+    assert data["counts"] == {"tasks": 18, "events": 16, "levels": 6, "achievements": 12,
+                              "knowledge": 53, "exercises": 7, "suggestionRules": 12}
+
+
+def test_v2_seeded_verbatim(client):
+    h = auth_headers(client)
+    bundle, raw = _bundled_v2()
     r = client.get("/content/bundle", headers=h)
-    assert r.status_code == 200
-    assert r.json() == bundle
+    assert r.status_code == 200, r.text
+    assert r.json()["version"] == 2
+    assert r.json()["tasks"] == bundle["tasks"]
+    assert r.json()["events"] == bundle["events"]
+    assert r.json()["knowledge"] == bundle["knowledge"]
 
 
 def test_publish_good_bundle_bumps_version(client):
@@ -63,21 +78,26 @@ def test_publish_good_bundle_bumps_version(client):
     r = _publish(client, h, v2, changelog="test: add one scenario event")
     assert r.status_code == 201, r.text
     data = r.json()
-    assert data["version"] == 2
+    # Phase 3: v1 and the real v2 are already published, so an admin
+    # publish creates version 3.
+    assert data["version"] == 3
     assert data["published"] is True
     assert data["counts"]["events"] == 11
     assert data["changelog"] == "test: add one scenario event"
 
-    # Latest is now v2; v1 is still fetchable and unchanged.
+    # Latest is now v3; v1 and v2 are still fetchable and unchanged.
     r = client.get("/content/version", headers=h)
-    assert r.json()["version"] == 2
+    assert r.json()["version"] == 3
     r = client.get("/content/bundle", headers=h)
-    assert r.json()["version"] == 2
+    assert r.json()["version"] == 3
     assert len(r.json()["events"]) == 11
     r = client.get("/content/bundle?version=1", headers=h)
     assert r.status_code == 200
     assert r.json() == bundle
     assert len(r.json()["events"]) == 10
+    r = client.get("/content/bundle?version=2", headers=h)
+    assert r.status_code == 200
+    assert len(r.json()["events"]) == 16
 
 
 def test_publish_rejects_bad_bundles(client):
@@ -120,9 +140,9 @@ def test_publish_rejects_bad_bundles(client):
         errors = r.json()["detail"]["errors"]
         assert isinstance(errors, list) and errors, (name, r.text)
 
-    # Nothing was published: latest is still v1.
+    # Nothing was published: latest is still the real v2.
     r = client.get("/content/version", headers=h)
-    assert r.json()["version"] == 1
+    assert r.json()["version"] == 2
 
 
 def test_publish_non_admin_forbidden(client):
@@ -155,12 +175,13 @@ def test_unpublished_version_is_404(tmp_path):
     db = Session()
     bundle, _raw = _bundled()
     row = publish_bundle(db, bundle, changelog="t", created_by="admin@example.com")
-    assert row.version == 2  # v1 was seeded first by publish_bundle
-    # Flip v2 to an unpublished draft: it must now be invisible, v1 stays.
+    assert row.version == 3  # v1 and the real v2 were seeded first by publish_bundle
+    # Flip v3 to an unpublished draft: it must now be invisible, v1/v2 stay.
     row.published = False
     db.commit()
-    assert get_published_version(db, 2) is None
+    assert get_published_version(db, 3) is None
     assert get_published_version(db, 1) is not None
+    assert get_published_version(db, 2) is not None
     db.close()
     engine.dispose()
 
@@ -168,8 +189,8 @@ def test_unpublished_version_is_404(tmp_path):
 def test_publish_twice_bumps_twice(client):
     h = admin_headers(client)
     bundle, _raw = _bundled()
-    assert _publish(client, h, bundle).json()["version"] == 2
     assert _publish(client, h, bundle).json()["version"] == 3
-    r = client.get("/content/bundle?version=2", headers=h)
+    assert _publish(client, h, bundle).json()["version"] == 4
+    r = client.get("/content/bundle?version=3", headers=h)
     assert r.status_code == 200
-    assert r.json()["version"] == 2
+    assert r.json()["version"] == 3

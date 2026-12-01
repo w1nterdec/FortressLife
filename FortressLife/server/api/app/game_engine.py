@@ -989,9 +989,14 @@ def derive_state(save: dict, content: dict, now: datetime) -> dict:
         for a in save.get("achievements", []) or []
         if a.get("unlockedAt") is not None
     ]
+    # Phase 3: Grove-style forest — one tree per zone, derived purely
+    # from this save + the published content (see app/grove.py).
+    from .grove import derive_grove
+    grove = derive_grove(save, content, now)
     return {
         "server_logical_date": today_str,
         "zones": zone_list,
+        "grove": grove,
         "level": level,
         "wallet": {**stones_summary(save), "stones_today": stones_today,
                    "stones_daily_cap": STONE_DAILY_CAP,
