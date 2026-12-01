@@ -39,14 +39,24 @@ jobs:
       - name: Gradle cache
         uses: gradle/actions/setup-gradle@v3
 
+      - name: Android SDK info
+        run: |
+          echo "ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT ANDROID_HOME=$ANDROID_HOME"
+          ls "$ANDROID_SDK_ROOT/platforms" 2>/dev/null | tail -5 || true
+          ls "$ANDROID_SDK_ROOT/build-tools" 2>/dev/null | tail -5 || true
+
       - name: chmod gradlew
         run: chmod +x gradlew
 
       - name: 红线网关 verifyOffline
-        run: ./gradlew :app:verifyOffline --no-daemon
+        run: |
+          set -o pipefail
+          ./gradlew :app:verifyOffline --no-daemon --stacktrace 2>&1 | tee "$GITHUB_WORKSPACE/build.log"
 
       - name: Build debug APK
-        run: ./gradlew :app:assembleDebug --no-daemon
+        run: |
+          set -o pipefail
+          ./gradlew :app:assembleDebug --no-daemon --stacktrace 2>&1 | tee -a "$GITHUB_WORKSPACE/build.log"
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
@@ -56,7 +66,7 @@ jobs:
           if-no-files-found: error
 
       - name: Attach APK to a prerelease
-        if: github.event_name == 'push'
+        if: success() && github.event_name == 'push'
         continue-on-error: true
         uses: softprops/action-gh-release@v2
         with:
@@ -66,3 +76,15 @@ jobs:
           body: |
             自动构建的 debug APK（commit ${{ github.sha }}）。
           files: FortressLife/02_Source/fortresslife/app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Diagnostics log on failure
+        if: failure()
+        continue-on-error: true
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: diag-${{ github.run_number }}
+          name: CI diagnostics ${{ github.run_number }}
+          prerelease: true
+          body: |
+            build.log for failed run ${{ github.run_number }} (commit ${{ github.sha }}).
+          files: build.log
