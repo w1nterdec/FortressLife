@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="fortress_background">#FFF7F3EA</color>
+    <color name="fortress_surface">#FFFFFCF5</color>
+    <color name="fortress_ink">#FF2B2B2B</color>
+
+    <color name="state_green">#FF4C8C5A</color>
+    <color name="state_yellow">#FFC98A1E</color>
+    <color name="state_red">#FFB3392F</color>
+
+    <color name="ic_launcher_background">#FF2F4F3F</color>
+
+    <!-- v3.0 桌面小组件（浅色；深色见 values-night/colors.xml） -->
+    <color name="widget_background">#FFFAFAFA</color>
+    <color name="widget_ink">#FF09090B</color>
+    <color name="widget_ink_soft">#FF52525B</color>
+    <color name="widget_accent">#FF2563EB</color>
+    <color name="widget_sunken">#FFE4E4E7</color>
+</resources>

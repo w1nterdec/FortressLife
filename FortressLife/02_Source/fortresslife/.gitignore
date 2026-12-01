@@ -1,0 +1,25 @@
+# Gradle / 构建产物
+.gradle/
+build/
+**/build/
+local.properties
+.cxx/
+*.hprof
+
+# IDE
+.idea/
+*.iml
+.DS_Store
+
+# ============================================================
+# 签名材料：绝不入库
+# ============================================================
+keystore.properties
+*.jks
+*.keystore
+*.pepk
+fortresslife.jks
+private_key.pepk
+
+# 截图测试产物（需要时由 -PshotDir 显式导出）
+app/build/screenshots/

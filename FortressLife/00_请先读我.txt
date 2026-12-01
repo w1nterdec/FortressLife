@@ -1,0 +1,94 @@
+========================================================
+ 筑基人生 FortressLife  交付包说明  ——  请先读我
+========================================================
+
+【重要】02_Source/fortresslife 源码已原地升级到 v2.0（P0 + P1 + P2），versionName 2.0.0。
+  P0 = 核心正确性与红线加固；P1 = 构建与发布可信（release 签名 / CI / 红线网关）；
+  P2 = 界面与无障碍（UI 时间口径 / TalkBack / 动态字体 / 断链修复 / 状态保存）。
+本文件与 04_Docs/PROJECT_README.md 的「已验证事项/测试数量」描述的是
+v1.0 基线；v2.0 的完整改动、验收命令与能力边界请读：
+    04_Docs/FortressLife_v2.0_P0_变更说明.md
+    04_Docs/FortressLife_v2.0_P1_构建与发布可信.md
+    04_Docs/FortressLife_v2.0_P2_界面与无障碍.md
+01_APK/app-debug.apk 仍是 v1.0 产物，不能用于验收 v2.0 代码。
+v2.0 已用便携工具链真实编译打包并通过 148 条测试（详见
+    04_Docs/FortressLife_v2.0_打包验收报告.md）。
+新增可直接安装的产物：
+    01_APK/FortressLife_v2.0-debug.apk   （debug 签名，versionName 2.0.0）
+    01_APK/app-debug.apk                （v1.0 基线，保留勿混用）
+一键复现：在 02_Source/fortresslife 下执行 bash build-apk.sh
+
+========================================================
+
+一、包内结构
+--------------------------------------------------------
+01_APK/
+    app-debug.apk            已编译好的安装包（debug 签名，18 MB）
+                             可直接 adb install 或传到手机安装
+02_Source/fortresslife/      完整可编译的 Android Studio 工程
+03_Screenshots/screenshots/  21 张真实运行截图 + index.html 画廊
+                             用浏览器打开 index.html 可横滑浏览
+04_Docs/                     设计文档与清单
+    FortressLife_工程方案.md              技术方案（技术栈/权限/页面/数据模型/红线）
+    FortressLife_GameModels.kt            数据模型单文件汇总（备查用）
+    FortressLife_资源清单与测试用例.md     美术资源清单 + 红线测试用例
+    PROJECT_README.md                     工程总说明
+    res_readme.md                         res 目录逐项说明与配图要求
+    test_checklist.md                     上线前测试清单
+
+
+二、运行 APK
+--------------------------------------------------------
+1. 手机需 Android 8.0（API 26）及以上。
+2. 安装时系统可能提示"未知来源应用"，允许即可（debug 签名，
+   正式上架需换 release keystore）。
+3. 首次启动会走引导页，之后所有数据仅存本机，不联网、无账号。
+
+
+三、编译工程
+--------------------------------------------------------
+环境要求
+    Android Studio Ladybug (2024.2) 或更新
+    JDK 17
+    Gradle 8.9（wrapper 已内置，首次 Sync 会自动下载 ~130 MB）
+
+步骤
+    1) Android Studio → Open → 选择 02_Source/fortresslife 目录
+    2) 等待 Gradle Sync 完成
+    3) 若提示 "SDK location not found"，在工程根目录新建 local.properties，
+       写入你本机的 SDK 路径，例如：
+           Windows:  sdk.dir=C\:\\Users\\你的用户名\\AppData\\Local\\Android\\Sdk
+           macOS:    sdk.dir=/Users/你的用户名/Library/Android/sdk
+    4) 命令行编译：
+           ./gradlew :app:assembleDebug        (macOS / Linux)
+           gradlew.bat :app:assembleDebug      (Windows)
+       产物路径：app/build/outputs/apk/debug/app-debug.apk
+
+说明：本交付包已删除沙箱构建缓存（build/、.gradle/）与沙箱专用的
+local.properties，因此解压后体积仅 24 MB，首次编译会重新下载依赖。
+
+
+四、已验证事项
+--------------------------------------------------------
+· ./gradlew :app:assembleDebug 编译通过，APK 可安装启动
+· 85 项自动化测试全部通过（时间防篡改 12 / 侵蚀 14 / 红灯 11 /
+  结算 4 / 内容完整性 11 / 红线静态扫描 7 / Robolectric 启动 4 /
+  截图 22）
+· APK 权限仅 VIBRATE 一项；dex 中无 okhttp / retrofit / firebase /
+  umeng 等任何联网或统计 SDK
+· preBuild 阶段有 verifyOffline 网关，出现网络权限、联网依赖或
+  http(s) 字面量会直接编译失败
+
+
+五、还需你补的东西
+--------------------------------------------------------
+1. 美术资源：当前所有插画均为代码绘制的 Canvas 占位图。按
+   res_readme.md 的要求把 PNG 放进 app/src/main/res/drawable-nodpi/，
+   同名即自动替换，不用改一行代码。
+2. 中文字体：PDF 导出功能需要 noto_sans_sc_subset.ttf 放进
+   app/src/main/assets/fonts/，否则导出中文会缺字。
+3. 真机验证：PDF 导出与 SAF 文件读写建议在真机上跑一遍（模拟器
+   的 DocumentsUI 行为有差异）。
+4. 正式签名：上架前用自己的 keystore 打 release 包，并开启混淆。
+
+========================================================

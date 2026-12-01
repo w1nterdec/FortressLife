@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- v3.0 桌面小组件（深色） -->
+    <color name="widget_background">#FF0A0A0A</color>
+    <color name="widget_ink">#FFFAFAFA</color>
+    <color name="widget_ink_soft">#FFA1A1AA</color>
+    <color name="widget_accent">#FF60A5FA</color>
+    <color name="widget_sunken">#FF27272A</color>
+</resources>

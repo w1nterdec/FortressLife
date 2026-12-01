@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">筑基人生</string>
+    <string name="app_slogan">一座属于你的身体堡垒</string>
+
+    <!-- 首页常驻安全横幅（不可关闭） -->
+    <string name="backup_banner">⚠️ 本为单机离线App，请定期手动导出备份存档，卸载/清除App数据会丢失全部进度</string>
+    <string name="backup_banner_action">去备份</string>
+
+    <!-- 红灯弹窗 -->
+    <string name="red_alert_title">⚠️ 你的「%1$s」已经亮红灯</string>
+    <string name="red_alert_subtitle">这不是游戏失败，是身体在发信号</string>
+    <string name="red_alert_ack">我已阅读并确认</string>
+    <string name="red_alert_open_guide">查看完整就医导航</string>
+    <string name="red_alert_after_toast">已记录。红灯不会消失，它会一直亮到你真的处理完现实里的问题。</string>
+
+    <!-- 时间篡改（此句为产品硬性要求，逐字不可改） -->
+    <string name="time_tamper_title">⏱ 时间校验提醒</string>
+    <string name="time_tamper_body">检测到设备系统时间发生跳变，为保证游戏公平，关卡进度不会跟随修改后的时间推进，请使用现实时间体验。</string>
+    <string name="time_tamper_ok">我知道了</string>
+    <string name="time_tamper_tz">这是时区/校时变更</string>
+
+    <!-- 新手引导风险提示 -->
+    <string name="onboarding_risk_line1">我已理解：卸载或清除数据会丢失全部进度，我会自己导出备份。</string>
+    <string name="onboarding_risk_line2">我已理解：本App不提供医疗诊断，红灯时我会优先处理现实问题。</string>
+    <string name="onboarding_enter">进入堡垒</string>
+
+    <!-- 红灯弹窗（完整文案见 Modals.kt，这里保留可审阅的静态部分） -->
+    <string name="red_title_one">⚠️ 你的「%1$s」已经亮红灯</string>
+    <string name="red_title_many">⚠️ 你的堡垒有 %1$d 个分区亮起红灯</string>
+    <string name="red_subtitle">这不是游戏失败，是身体在发信号</string>
+    <string name="red_ack">我已阅读并确认</string>
+    <string name="red_guide">查看完整就医导航</string>
+    <string name="red_guide_expanded">已展开全部就医导航</string>
+    <string name="red_scroll_hint">请向下滚动读完全部内容</string>
+    <string name="red_three_things">接下来请做三件事</string>
+    <string name="red_step_1">1. 读完下面的就医指引，判断自己属于哪种情况。</string>
+    <string name="red_step_2">2. 在现实中处理：挂号、就诊、按医嘱执行，或先减少负荷。</string>
+    <string name="red_step_3">3. 回到这里点「我已阅读并确认」，解锁 App 操作。</string>
+    <string name="red_no_clear_title">红灯不会因为你打卡而消失</string>
+    <string name="red_no_clear_body">打卡、基石、皮肤都不影响红灯。只有「已就医 + 至少 72 小时观察 + 侵蚀被正规渠道降下来」之后，红灯才会解除；解除后侵蚀也不会清零。</string>
+    <string name="red_emergency_note">本 App 不提供诊断，也不能替代医生。出现剧烈疼痛、意识异常、自伤念头等情况，请立即前往急诊或拨打当地急救电话。</string>
+
+    <!-- 通用 -->
+    <string name="action_back">返回</string>
+    <string name="action_cancel">取消</string>
+    <string name="action_confirm">确认</string>
+    <string name="action_continue">继续</string>
+    <string name="action_later">以后再说</string>
+    <string name="label_green">绿灯</string>
+    <string name="label_yellow">黄灯</string>
+    <string name="label_red">红灯</string>
+    <string name="label_erosion">侵蚀</string>
+    <string name="label_stones">基石</string>
+    <string name="notice_locked_by_red">红灯锁定中</string>
+    <string name="notice_time_frozen">时间校验未通过，关卡进度暂停推进。</string>
+
+    <!-- 首页 -->
+    <string name="home_title">堡垒家园</string>
+    <string name="home_emergency_title">应急堡垒模式</string>
+    <string name="home_emergency_on">已开启：只保留最低执行版任务</string>
+    <string name="home_emergency_off">考试周 / 生病 / 项目上线时打开</string>
+    <string name="home_today_task">今日任务</string>
+    <string name="home_zones">六大分区</string>
+    <string name="home_disclaimer">本 App 不提供医疗诊断，不替代医生。所有数据保存在本机，卸载即丢失。</string>
+
+    <!-- 任务页 -->
+    <string name="task_baseline_group">🔹 基础防守｜最低执行版</string>
+    <string name="task_baseline_sub">闯关必需 · 对应手册懒人底线</string>
+    <string name="task_advanced_group">🔸 进阶演练｜完整版挑战</string>
+    <string name="task_advanced_sub">选做 · 额外基石 · 不影响通关</string>
+    <string name="task_submit">提交今日打卡</string>
+    <string name="task_submit_done">提交今日打卡（已达标）</string>
+
+    <!-- 本地提醒 / 桌面小组件（v3.0 Phase B） -->
+    <string name="reminder_channel_name">每日防守提醒</string>
+    <string name="reminder_channel_desc">每天晚上一条本地提醒，只在本机生成，不联网。</string>
+    <string name="reminder_title">今天的防守还没记</string>
+    <string name="reminder_title_done">今天已记录 %1$d / %2$d</string>
+    <string name="reminder_body_due">打开 App，花一分钟把做到的事记下来。没做到也没关系。</string>
+    <string name="reminder_body_progress">还差 %1$d 项。不要求全勤，80%% 就算过关。</string>
+    <string name="widget_label">今日防守</string>
+    <string name="widget_description">显示今天的基础防守进度与前 3 项任务，点击回到 App。</string>
+    <string name="widget_loading">载入中…</string>
+    <string name="widget_open">打开 App ›</string>
+    <string name="widget_empty">今天还没有记录</string>
+
+    <!-- 设置 -->
+    <string name="settings_title">设置</string>
+    <string name="settings_export">导出全部存档（JSON）</string>
+    <string name="settings_import">导入存档 JSON（会覆盖当前进度）</string>
+    <string name="settings_clear">清除全部本地数据</string>
+</resources>
