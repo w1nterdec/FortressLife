@@ -8,7 +8,8 @@
     <color name="state_yellow">#FFC98A1E</color>
     <color name="state_red">#FFB3392F</color>
 
-    <color name="ic_launcher_background">#FF2F4F3F</color>
+    <!-- v4 森林体系：启动图标奶油底，与 Web 页面背景色一致 -->
+    <color name="ic_launcher_background">#FFEEF5EF</color>
 
     <!-- v3.0 桌面小组件（浅色；深色见 values-night/colors.xml） -->
     <color name="widget_background">#FFFAFAFA</color>

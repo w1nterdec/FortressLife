@@ -1,15 +1,61 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+  筑基人生 · 启动图标前景（v4 森林体系）
+  六片叶 = 六个身体分区；深绿顶叶 + 三阶绿 + 一枚暖色高光。
+  所有元素落在 108dp viewport 的中心 66dp 安全圆内，适配各厂商圆形/方形遮罩。
+  色值取自 server/web/assets/style.css 的森林色板。
+-->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- 堡垒轮廓 -->
+
+    <!-- 地平线：一条克制的弧，锚住整棵树 -->
     <path
-        android:fillColor="#F2C14E"
-        android:pathData="M54,26 L78,36 L78,58 C78,72 67,80 54,86 C41,80 30,72 30,58 L30,36 Z" />
-    <!-- 城墙垛口 -->
+        android:fillColor="#00000000"
+        android:pathData="M40,80 Q54,76.5 68,80"
+        android:strokeColor="#2F9E6E"
+        android:strokeWidth="2"
+        android:strokeLineCap="round" />
+
+    <!-- 树干 -->
     <path
-        android:fillColor="#2F4F3F"
-        android:pathData="M42,44 h6 v6 h-6 z M54,44 h6 v6 h-6 z M66,44 h6 v6 h-6 z M42,56 h30 v6 h-30 z M42,68 h30 v4 h-30 z" />
+        android:fillColor="#7A5A3A"
+        android:pathData="M51,64 H57 V77 A3,3 0 0 1 51,77 Z" />
+
+    <!-- 六片叶 · 顶中（深绿） -->
+    <path
+        android:fillColor="#1F7D54"
+        android:pathData="M43,37 A11,11 0 1 0 65,37 A11,11 0 1 0 43,37 Z" />
+
+    <!-- 六片叶 · 左中 -->
+    <path
+        android:fillColor="#2F9E6E"
+        android:pathData="M30.5,49 A10.5,10.5 0 1 0 51.5,49 A10.5,10.5 0 1 0 30.5,49 Z" />
+
+    <!-- 六片叶 · 右中 -->
+    <path
+        android:fillColor="#4FBF8A"
+        android:pathData="M56.5,49 A10.5,10.5 0 1 0 77.5,49 A10.5,10.5 0 1 0 56.5,49 Z" />
+
+    <!-- 六片叶 · 左下 -->
+    <path
+        android:fillColor="#2F9E6E"
+        android:pathData="M34.5,61 A9.5,9.5 0 1 0 53.5,61 A9.5,9.5 0 1 0 34.5,61 Z" />
+
+    <!-- 六片叶 · 中下（深绿） -->
+    <path
+        android:fillColor="#1F7D54"
+        android:pathData="M45.5,63 A9.5,9.5 0 1 0 64.5,63 A9.5,9.5 0 1 0 45.5,63 Z" />
+
+    <!-- 六片叶 · 右下 -->
+    <path
+        android:fillColor="#4FBF8A"
+        android:pathData="M56.5,61 A9.5,9.5 0 1 0 75.5,61 A9.5,9.5 0 1 0 56.5,61 Z" />
+
+    <!-- 暖色高光：树叶间隙透出的一点光 -->
+    <path
+        android:fillColor="#FFE9A8"
+        android:pathData="M51.5,49 A2.5,2.5 0 1 0 56.5,49 A2.5,2.5 0 1 0 51.5,49 Z" />
 </vector>
