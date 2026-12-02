@@ -9,6 +9,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -52,7 +53,8 @@ import com.fortresslife.foundlife.ui.screens.TodayTasksScreen
 import com.fortresslife.foundlife.ui.screens.TrainingScreen
 import com.fortresslife.foundlife.ui.screens.ZoneDetailScreen
 import com.fortresslife.foundlife.ui.theme.DesignTokens
-import com.fortresslife.foundlife.ui.theme.FortressPalette
+import com.fortresslife.foundlife.ui.theme.LocalContentBundle
+import com.fortresslife.foundlife.ui.theme.LocalFortressColors
 import kotlinx.coroutines.delay
 
 private val mainRoutes = setOf("home", "records", "fortress", "knowledge", "me")
@@ -76,7 +78,7 @@ fun FortressNavHost(vm: GameViewModel) {
 
     Box(Modifier.fillMaxSize()) {
         Scaffold(
-            containerColor = FortressPalette.Paper,
+            containerColor = LocalFortressColors.current.canvas,
             snackbarHost = { SnackbarHost(snackbar) },
             bottomBar = {
                 if (showBottom) {
@@ -154,11 +156,15 @@ fun FortressNavHost(vm: GameViewModel) {
 
                 composable("records") {
                     val save = ui.save ?: return@composable
-                    RecordsScreen(
-                        save = save,
-                        onOpenReview = { navController.navigate("review?kind=MONTHLY") },
-                        onOpenZone = { navController.navigate("zone/${it.name}") },
-                    )
+                    // U-3 / Q4：不改 RecordsScreen 签名，通过 CompositionLocal 提供只读内容包，
+                    // 供石头账本把 taskId 显示成中文任务名。仅本机内存传递，零网络。
+                    CompositionLocalProvider(LocalContentBundle provides vm.content) {
+                        RecordsScreen(
+                            save = save,
+                            onOpenReview = { navController.navigate("review?kind=MONTHLY") },
+                            onOpenZone = { navController.navigate("zone/${it.name}") },
+                        )
+                    }
                 }
 
                 composable("fortress") {
@@ -416,7 +422,7 @@ fun FortressNavHost(vm: GameViewModel) {
 
         if (ui.loading) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text("载入堡垒…", style = MaterialTheme.typography.bodyMedium, color = FortressPalette.InkSoft)
+                Text("载入堡垒…", style = MaterialTheme.typography.bodyMedium, color = LocalFortressColors.current.inkSoft)
             }
         }
     }
@@ -429,11 +435,11 @@ private fun RecoveryScreen(onRestart: () -> Unit) {
         contentAlignment = Alignment.Center,
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("存档无法读取", style = MaterialTheme.typography.headlineSmall, color = FortressPalette.Red)
+            Text("存档无法读取", style = MaterialTheme.typography.headlineSmall, color = LocalFortressColors.current.red)
             Text(
                 "文件存在但校验失败。可能是在写入过程中被强制中断。\n\nApp 不会自动清空你的数据。你可以先在系统文件管理器里备份 files/save 目录，再选择重新开始。",
                 style = MaterialTheme.typography.bodyMedium,
-                color = FortressPalette.InkSoft,
+                color = LocalFortressColors.current.inkSoft,
             )
             androidx.compose.foundation.layout.Spacer(Modifier.padding(10.dp))
             androidx.compose.material3.Button(onClick = onRestart) { Text("重新开始") }

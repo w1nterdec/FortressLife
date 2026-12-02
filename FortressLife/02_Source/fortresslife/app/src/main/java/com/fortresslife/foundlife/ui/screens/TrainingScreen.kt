@@ -44,7 +44,7 @@ import com.fortresslife.foundlife.ui.components.FortressCard
 import com.fortresslife.foundlife.ui.components.QuoteBlock
 import com.fortresslife.foundlife.ui.components.TopBar
 import com.fortresslife.foundlife.ui.theme.DesignTokens
-import com.fortresslife.foundlife.ui.theme.FortressPalette
+import com.fortresslife.foundlife.ui.theme.LocalFortressColors
 import java.time.LocalDate
 
 @Composable
@@ -66,7 +66,7 @@ fun TrainingScreen(
 
     val plan = bundle.exercises.filter { it.session == session }
 
-    Column(Modifier.fillMaxSize().background(FortressPalette.Paper)) {
+    Column(Modifier.fillMaxSize().background(LocalFortressColors.current.canvas)) {
         TopBar(title = "肌力库房 · 训练副本", subtitle = "A / B 全身课表", onBack = onBack)
 
         LazyColumn(
@@ -80,8 +80,8 @@ fun TrainingScreen(
                         Button(
                             onClick = { session = s },
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = if (session == s) FortressPalette.Accent else FortressPalette.SurfaceAlt,
-                                contentColor = if (session == s) FortressPalette.Surface else FortressPalette.InkSoft,
+                                containerColor = if (session == s) LocalFortressColors.current.accent else LocalFortressColors.current.sunken,
+                                contentColor = if (session == s) LocalFortressColors.current.surface else LocalFortressColors.current.inkSoft,
                             ),
                         ) { Text(if (s == TrainingSession.A) "A 组" else "B 组") }
                     }
@@ -89,7 +89,7 @@ fun TrainingScreen(
                     Text(
                         "本周安排：周一/周四 A · 周二/周五 B",
                         style = MaterialTheme.typography.bodySmall,
-                        color = FortressPalette.InkSoft,
+                        color = LocalFortressColors.current.inkSoft,
                     )
                 }
             }
@@ -105,15 +105,15 @@ fun TrainingScreen(
                         Checkbox(
                             checked = done[ex.id] == true,
                             onCheckedChange = { done[ex.id] = it },
-                            colors = CheckboxDefaults.colors(checkedColor = FortressPalette.Accent),
+                            colors = CheckboxDefaults.colors(checkedColor = LocalFortressColors.current.accent),
                         )
                         Column(Modifier.weight(1f)) {
-                            Text(ex.name, style = MaterialTheme.typography.bodyLarge, color = FortressPalette.Ink, fontWeight = FontWeight.Medium)
-                            Text(ex.hint, style = MaterialTheme.typography.bodySmall, color = FortressPalette.InkSoft)
+                            Text(ex.name, style = MaterialTheme.typography.bodyLarge, color = LocalFortressColors.current.ink, fontWeight = FontWeight.Medium)
+                            Text(ex.hint, style = MaterialTheme.typography.bodySmall, color = LocalFortressColors.current.inkSoft)
                             Text(
                                 "${ex.sets} 组 × ${ex.reps} 次",
                                 style = MaterialTheme.typography.bodySmall,
-                                color = FortressPalette.Accent,
+                                color = LocalFortressColors.current.accent,
                             )
                         }
                         OutlinedTextField(
@@ -132,18 +132,18 @@ fun TrainingScreen(
                 FortressCard(Modifier.fillMaxWidth()) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
-                            Text("关节锐痛", style = MaterialTheme.typography.titleMedium, color = FortressPalette.Ink)
+                            Text("关节锐痛", style = MaterialTheme.typography.titleMedium, color = LocalFortressColors.current.ink)
                             Text(
                                 "刺痛、肿胀、卡住、打软腿 —— 不是「练到位」",
                                 style = MaterialTheme.typography.bodySmall,
-                                color = FortressPalette.InkSoft,
+                                color = LocalFortressColors.current.inkSoft,
                             )
                         }
                         Switch(
                             checked = sharpPain,
                             onCheckedChange = { sharpPain = it },
                             colors = androidx.compose.material3.SwitchDefaults.colors(
-                                checkedTrackColor = FortressPalette.Red,
+                                checkedTrackColor = LocalFortressColors.current.red,
                             ),
                         )
                     }
@@ -157,7 +157,7 @@ fun TrainingScreen(
                             singleLine = true,
                         )
                         Spacer(Modifier.height(DesignTokens.Space.Sm))
-                        Text("疼痛程度：${painScale.toInt()}/10", style = MaterialTheme.typography.bodySmall, color = FortressPalette.InkSoft)
+                        Text("疼痛程度：${painScale.toInt()}/10", style = MaterialTheme.typography.bodySmall, color = LocalFortressColors.current.inkSoft)
                         Slider(
                             value = painScale,
                             onValueChange = { painScale = it },
@@ -167,7 +167,7 @@ fun TrainingScreen(
                         Text(
                             "记录后肌力库房侵蚀会快速上升，可能直接触发红灯。这不是惩罚，是提醒你去处理。",
                             style = MaterialTheme.typography.bodySmall,
-                            color = FortressPalette.Red,
+                            color = LocalFortressColors.current.red,
                         )
                     }
                 }
@@ -196,7 +196,7 @@ fun TrainingScreen(
             }
 
             item {
-                Text("最近记录", style = MaterialTheme.typography.titleMedium, color = FortressPalette.Ink)
+                Text("最近记录", style = MaterialTheme.typography.titleMedium, color = LocalFortressColors.current.ink)
             }
             items(records.take(6).size) { index ->
                 val rec = records[index]
@@ -205,11 +205,11 @@ fun TrainingScreen(
                         Text(
                             rec.date + " · " + if (rec.session == TrainingSession.A) "A 组" else if (rec.session == TrainingSession.B) "B 组" else "自定义",
                             style = MaterialTheme.typography.bodyMedium,
-                            color = FortressPalette.Ink,
+                            color = LocalFortressColors.current.ink,
                             modifier = Modifier.weight(1f),
                         )
                         if (rec.sharpPain) {
-                            Text("锐痛 ${rec.painScale ?: "-"}/10", style = MaterialTheme.typography.bodySmall, color = FortressPalette.Red)
+                            Text("锐痛 ${rec.painScale ?: "-"}/10", style = MaterialTheme.typography.bodySmall, color = LocalFortressColors.current.red)
                         }
                     }
                     Text(
@@ -218,7 +218,7 @@ fun TrainingScreen(
                             bundle.exercises.firstOrNull { it.id == ex.exerciseId }?.name ?: ex.exerciseId
                         },
                         style = MaterialTheme.typography.bodySmall,
-                        color = FortressPalette.InkSoft,
+                        color = LocalFortressColors.current.inkSoft,
                     )
                 }
             }
@@ -251,7 +251,7 @@ fun TrainingScreen(
                     note = ""
                 },
                 modifier = Modifier.fillMaxWidth().height(50.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = FortressPalette.Accent),
+                colors = ButtonDefaults.buttonColors(containerColor = LocalFortressColors.current.accent),
             ) { Text("保存训练记录", fontWeight = FontWeight.SemiBold) }
         }
     }
@@ -265,7 +265,7 @@ fun LevelsScreen(
     onOpenLevel: (Int) -> Unit,
 ) {
     val foundation = save.levels.era.name == "FOUNDATION"
-    Column(Modifier.fillMaxSize().background(FortressPalette.Paper)) {
+    Column(Modifier.fillMaxSize().background(LocalFortressColors.current.canvas)) {
         TopBar(
             title = if (foundation) "筑基时代" else "维稳时代",
             subtitle = if (foundation) "12 周 · 6 关 · 每关 2 周真实时间" else "季度评估替代周关卡",
@@ -296,12 +296,12 @@ fun LevelsScreen(
                             Text(
                                 def?.name ?: "第 ${level.levelId} 关",
                                 style = MaterialTheme.typography.titleMedium,
-                                color = if (level.status == com.fortresslife.foundlife.data.model.LevelStatus.LOCKED) FortressPalette.InkSoft else FortressPalette.Ink,
+                                color = if (level.status == com.fortresslife.foundlife.data.model.LevelStatus.LOCKED) LocalFortressColors.current.inkSoft else LocalFortressColors.current.ink,
                             )
                             Text(
                                 def?.subtitle ?: "",
                                 style = MaterialTheme.typography.bodySmall,
-                                color = FortressPalette.InkSoft,
+                                color = LocalFortressColors.current.inkSoft,
                             )
                         }
                         Text(
@@ -313,7 +313,7 @@ fun LevelsScreen(
                                 com.fortresslife.foundlife.data.model.LevelStatus.FAILED_RETRYABLE -> "可重试"
                             },
                             style = MaterialTheme.typography.bodySmall,
-                            color = if (level.status == com.fortresslife.foundlife.data.model.LevelStatus.PASSED) FortressPalette.Green else FortressPalette.InkSoft,
+                            color = if (level.status == com.fortresslife.foundlife.data.model.LevelStatus.PASSED) LocalFortressColors.current.green else LocalFortressColors.current.inkSoft,
                         )
                     }
                     if (level.status != com.fortresslife.foundlife.data.model.LevelStatus.LOCKED) {
@@ -321,14 +321,14 @@ fun LevelsScreen(
                         androidx.compose.material3.LinearProgressIndicator(
                             progress = { level.attainment },
                             modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(DesignTokens.Radius.PillPercent)),
-                            color = FortressPalette.Accent,
-                            trackColor = FortressPalette.SurfaceAlt,
+                            color = LocalFortressColors.current.accent,
+                            trackColor = LocalFortressColors.current.sunken,
                         )
                         Spacer(Modifier.height(DesignTokens.Space.Xs))
                         Text(
                             "${(level.attainment * 100).toInt()}% · ${level.startDate} → ${level.endDate}",
                             style = MaterialTheme.typography.bodySmall,
-                            color = FortressPalette.InkSoft,
+                            color = LocalFortressColors.current.inkSoft,
                         )
                     }
                 }
@@ -347,12 +347,12 @@ fun LevelDetailScreen(
     val level = save.levels.levels.firstOrNull { it.levelId == levelId }
     val def = bundle.level(levelId)
     if (level == null || def == null) {
-        Column(Modifier.fillMaxSize().background(FortressPalette.Paper)) {
+        Column(Modifier.fillMaxSize().background(LocalFortressColors.current.canvas)) {
             TopBar(title = "关卡", onBack = onBack)
         }
         return
     }
-    Column(Modifier.fillMaxSize().background(FortressPalette.Paper)) {
+    Column(Modifier.fillMaxSize().background(LocalFortressColors.current.canvas)) {
         TopBar(title = def.name, subtitle = def.subtitle, onBack = onBack)
         LazyColumn(
             Modifier.weight(1f),
@@ -361,42 +361,42 @@ fun LevelDetailScreen(
         ) {
             item {
                 FortressCard(Modifier.fillMaxWidth()) {
-                    Text(def.narrative, style = MaterialTheme.typography.bodyLarge, color = FortressPalette.Ink)
+                    Text(def.narrative, style = MaterialTheme.typography.bodyLarge, color = LocalFortressColors.current.ink)
                 }
             }
             item {
                 FortressCard(Modifier.fillMaxWidth()) {
-                    Text("通关条件", style = MaterialTheme.typography.titleMedium, color = FortressPalette.Ink)
+                    Text("通关条件", style = MaterialTheme.typography.titleMedium, color = LocalFortressColors.current.ink)
                     Spacer(Modifier.height(6.dp))
-                    Text("两周周期内，基础防守任务达成率 ≥ 80%。", style = MaterialTheme.typography.bodyMedium, color = FortressPalette.Ink)
-                    Text("进阶演练不计入达成率，也不影响通关。", style = MaterialTheme.typography.bodySmall, color = FortressPalette.InkSoft)
+                    Text("两周周期内，基础防守任务达成率 ≥ 80%。", style = MaterialTheme.typography.bodyMedium, color = LocalFortressColors.current.ink)
+                    Text("进阶演练不计入达成率，也不影响通关。", style = MaterialTheme.typography.bodySmall, color = LocalFortressColors.current.inkSoft)
                     Spacer(Modifier.height(10.dp))
                     androidx.compose.material3.LinearProgressIndicator(
                         progress = { level.attainment },
                         modifier = Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(DesignTokens.Radius.PillPercent)),
-                        color = FortressPalette.Accent,
-                        trackColor = FortressPalette.SurfaceAlt,
+                        color = LocalFortressColors.current.accent,
+                        trackColor = LocalFortressColors.current.sunken,
                     )
                     Spacer(Modifier.height(6.dp))
                     Text(
                         "当前 ${(level.attainment * 100).toInt()}% · ${level.startDate} → ${level.endDate}",
                         style = MaterialTheme.typography.bodySmall,
-                        color = FortressPalette.InkSoft,
+                        color = LocalFortressColors.current.inkSoft,
                     )
                     Spacer(Modifier.height(DesignTokens.Space.Sm))
                     Text(
                         "周期内已记录 ${level.cycles.count { it.done > 0 }} 天。应急日按 2 项计，正常日按 6 项计。",
                         style = MaterialTheme.typography.bodySmall,
-                        color = FortressPalette.InkSoft,
+                        color = LocalFortressColors.current.inkSoft,
                     )
                 }
             }
             if (level.status == com.fortresslife.foundlife.data.model.LevelStatus.PASSED) {
                 item {
                     FortressCard(Modifier.fillMaxWidth()) {
-                        Text("通关叙事", style = MaterialTheme.typography.titleMedium, color = FortressPalette.GreenInk)
+                        Text("通关叙事", style = MaterialTheme.typography.titleMedium, color = LocalFortressColors.current.greenInk)
                         Spacer(Modifier.height(DesignTokens.Space.Sm))
-                        Text(def.passNarrative, style = MaterialTheme.typography.bodyLarge, color = FortressPalette.Ink)
+                        Text(def.passNarrative, style = MaterialTheme.typography.bodyLarge, color = LocalFortressColors.current.ink)
                     }
                 }
             }
@@ -404,7 +404,7 @@ fun LevelDetailScreen(
                 Text(
                     "周期由设备日历决定，不能手动快进。改系统时间不会让关卡推进。",
                     style = MaterialTheme.typography.bodySmall,
-                    color = FortressPalette.InkSoft,
+                    color = LocalFortressColors.current.inkSoft,
                 )
             }
         }

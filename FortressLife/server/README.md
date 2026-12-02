@@ -107,7 +107,7 @@ Python 3.12. Single-machine start; no cloud.
 ```bash
 cp .env.example .env        # set JWT_SECRET (and Postgres password)
 ./infra/deploy/local-up.sh  # docker compose up --build -d (migrates, then serves)
-curl http://127.0.0.1:8080/health
+curl http://127.0.0.1:8080/api/health
 ```
 
 Seed a dev account (dev only, never production):
@@ -186,19 +186,32 @@ outside 0..100) is rejected with **422** and never overwrites a
 good save. Documents larger than 8 MiB (the app's
 `Balance.MAX_BACKUP_BYTES`) are rejected with **413**.
 
+### Base path: two valid local URLs
+
+Every API example below uses one of two equivalent paths:
+
+- **Same-origin (recommended, Caddy on `127.0.0.1:8080`)**: `http://127.0.0.1:8080/api/<path>`.
+  Caddy strips the `/api` prefix before proxying to `api:8000`, so the API itself
+  still sees `/<path>`. This is what `server/web/` uses in production and needs no CORS.
+- **Cross-port direct (dev only, uvicorn on `127.0.0.1:8000`)**: `http://127.0.0.1:8000/<path>`.
+  Use this only for local development from a static page served on another port;
+  it needs `CORS_ORIGINS` (see `.env.example`).
+
+Both forms reach the same router — there is no `/api` prefix inside FastAPI.
+
 Curl example:
 
 ```bash
 # register
-curl -s -X POST http://127.0.0.1:8080/auth/register \
+curl -s -X POST http://127.0.0.1:8080/api/auth/register \
   -H 'Content-Type: application/json' \
   -d '{"email":"you@example.com","password":"a-strong-password-123"}'
 # push a save (TOKEN from register/login, SAVE = GameSave JSON)
-curl -s -X POST http://127.0.0.1:8080/sync/push \
+curl -s -X POST http://127.0.0.1:8080/api/sync/push \
   -H "Authorization: Bearer <access_token>" -H 'Content-Type: application/json' \
   -d "{\"version\":0,\"device_id\":\"pixel-8\",\"save\":$(cat save.json)}"
 # pull it back
-curl -s http://127.0.0.1:8080/sync/pull -H "Authorization: Bearer <access_token>"
+curl -s http://127.0.0.1:8080/api/sync/pull -H "Authorization: Bearer <access_token>"
 ```
 
 ## Remote content delivery (Phases 1 + 3)
@@ -221,7 +234,7 @@ nobody can publish. Non-admin accounts get **403**.
 
 ```bash
 # ADMIN_EMAILS=owner@example.com in .env; ADMIN_TOKEN = that account's access JWT
-curl -s -X POST http://127.0.0.1:8080/content/publish \
+curl -s -X POST http://127.0.0.1:8080/api/content/publish \
   -H "Authorization: Bearer <ADMIN_TOKEN>" -H 'Content-Type: application/json' \
   -d '{"bundle": {...full content JSON...}, "changelog": "v3: ..."}'
 # -> 201 {"version": 3, "sha256": "...", "bytes": ..., "counts": {...}, "published": true, ...}
@@ -440,17 +453,17 @@ idempotent (a repeat replays the stored payload).
 
 ```bash
 # complete today's sleep baseline (TOKEN = access JWT)
-curl -s -X POST http://127.0.0.1:8080/game/task/complete \
+curl -s -X POST http://127.0.0.1:8080/api/game/task/complete \
   -H "Authorization: Bearer <TOKEN>" -H 'Content-Type: application/json' \
   -d '{"task_id":"baseline.sleep.lights_out"}'
 # -> {"version": 2, "erosion": {"before": 10, "after": 7, "delta": -3, ...},
 #     "stones_awarded": 3, "explanation": [...], ...}
 # settle today (idempotent — repeat returns already_settled: true)
-curl -s -X POST http://127.0.0.1:8080/game/daily/settle \
+curl -s -X POST http://127.0.0.1:8080/api/game/daily/settle \
   -H "Authorization: Bearer <TOKEN>" -H 'Content-Type: application/json' -d '{}'
 # derived state + ledger (+ the Grove forest, see below)
-curl -s http://127.0.0.1:8080/game/state -H "Authorization: Bearer <TOKEN>"
-curl -s "http://127.0.0.1:8080/game/ledger?limit=50" -H "Authorization: Bearer <TOKEN>"
+curl -s http://127.0.0.1:8080/api/game/state -H "Authorization: Bearer <TOKEN>"
+curl -s "http://127.0.0.1:8080/api/game/ledger?limit=50" -H "Authorization: Bearer <TOKEN>"
 ```
 
 ## Grove forest state (Phase 3)
@@ -527,16 +540,16 @@ encryption key exists for tokens.
 ### Endpoints
 
 ```bash
-curl -s -X POST http://127.0.0.1:8080/notifications/register-device \
+curl -s -X POST http://127.0.0.1:8080/api/notifications/register-device \
   -H "Authorization: Bearer <TOKEN>" -H 'Content-Type: application/json' \
   -d '{"device_token":"<fcm-or-apns-token>","platform":"android"}'
 # -> 201 {"id": "...", "platform": "android", "token_last4": "9876", ...}
-curl -s http://127.0.0.1:8080/notifications/settings -H "Authorization: Bearer <TOKEN>"
-curl -s -X PATCH http://127.0.0.1:8080/notifications/settings \
+curl -s http://127.0.0.1:8080/api/notifications/settings -H "Authorization: Bearer <TOKEN>"
+curl -s -X PATCH http://127.0.0.1:8080/api/notifications/settings \
   -H "Authorization: Bearer <TOKEN>" -H 'Content-Type: application/json' \
   -d '{"disabled_types":["reminder"]}'
-curl -s http://127.0.0.1:8080/notifications/outbox -H "Authorization: Bearer <TOKEN>"
-curl -s -X POST http://127.0.0.1:8080/notifications/run-due \
+curl -s http://127.0.0.1:8080/api/notifications/outbox -H "Authorization: Bearer <TOKEN>"
+curl -s -X POST http://127.0.0.1:8080/api/notifications/run-due \
   -H "Authorization: Bearer <TOKEN>" -H 'Content-Type: application/json' -d '{}'
 ```
 

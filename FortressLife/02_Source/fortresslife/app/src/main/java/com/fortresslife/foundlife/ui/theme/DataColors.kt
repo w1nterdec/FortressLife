@@ -5,10 +5,14 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 
 /**
- * 新界面使用的主题感知色板。
+ * 主题感知色板（v4.0 森林）。
  *
- * 旧页面仍直接引用 [FortressPalette]；新页面通过 [LocalFortressColors]
- * 同时拿到浅色/深色值，避免深色模式只剩背景变色。后续逐屏迁移时再统一替换。
+ * 原有 25 个字段名与顺序**不删不改名**；末尾追加 `muted` / `greenDeep` / `scene` 三个字段
+ * （均带默认值，保证任何历史位置参数调用仍然编译）。由 `FortressTheme` 的
+ * `CompositionLocalProvider` 按 `isSystemInDarkTheme()` 注入浅色或深色实例。
+ *
+ * 旧页面若仍直接引用 [FortressPalette] 会固定在浅色；P0 页面已改为读取
+ * `LocalFortressColors.current.*`，深色下无浅色残留。
  */
 @Immutable
 data class FortressColors(
@@ -37,6 +41,9 @@ data class FortressColors(
     val heat2: Color,
     val heat3: Color,
     val heat4: Color,
+    val muted: Color = inkSoft,
+    val greenDeep: Color = accent,
+    val scene: ForestSceneColors = LightForestScene,
 )
 
 val LightFortressColors = FortressColors(
@@ -65,6 +72,9 @@ val LightFortressColors = FortressColors(
     heat2 = FortressPalette.Heat2,
     heat3 = FortressPalette.Heat3,
     heat4 = FortressPalette.Heat4,
+    muted = FortressPalette.Muted,
+    greenDeep = FortressPalette.Accent,
+    scene = LightForestScene,
 )
 
 val DarkFortressColors = FortressColors(
@@ -93,6 +103,9 @@ val DarkFortressColors = FortressColors(
     heat2 = FortressDarkPalette.Heat2,
     heat3 = FortressDarkPalette.Heat3,
     heat4 = FortressDarkPalette.Heat4,
+    muted = FortressDarkPalette.Muted,
+    greenDeep = FortressDarkPalette.Accent,
+    scene = DarkForestScene,
 )
 
 val LocalFortressColors = staticCompositionLocalOf { LightFortressColors }

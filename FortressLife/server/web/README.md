@@ -52,7 +52,12 @@ python3 -m http.server 8090 --bind 127.0.0.1
 ```
 
 打开 <http://127.0.0.1:8090/>。前端在 8090 端口时会自动把 API 指向 `http://<host>:8000`；
-`CORS_ORIGINS` 只用于这种跨端口开发，生产同源部署不需要设置。
+`CORS_ORIGINS` 只用于这种跨端口开发，开发环境下留空时 API 会自动放行 127.0.0.1 / localhost
+的 3000 / 5173 / 5500 / 8080 / 8081 / 8090 全部端口；**生产环境留空**（同源 `/api`，由 Caddy 反代）。
+
+curl 示例有两条等价路径：同源走 `http://127.0.0.1:8080/api/<path>`（Caddy 去掉 `/api` 前缀后转给
+`api:8000`），本地跨端口直连走 `http://127.0.0.1:8000/<path>`（需 CORS）。FastAPI 内部路由本身**不带**
+`/api` 前缀，两种写法到达同一个端点。
 
 ## 生产部署（Docker Compose + Caddy）
 
@@ -64,7 +69,7 @@ python3 -m http.server 8090 --bind 127.0.0.1
 cd server
 cp .env.example .env      # 填 JWT_SECRET / POSTGRES_PASSWORD / ADMIN_EMAILS
 ./infra/deploy/local-up.sh
-curl http://127.0.0.1:8080/health
+curl http://127.0.0.1:8080/api/health
 ```
 
 同一个域名下直接访问即可，无需配置 CORS。

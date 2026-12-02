@@ -22,7 +22,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from .config import settings
+from .config import DEFAULT_DEV_CORS_ORIGINS, settings
 from .logging_config import configure_logging
 from .routers import account, auth, content, game, health, notifications, suggestions, sync
 
@@ -39,8 +39,13 @@ async def lifespan(_app: FastAPI):
 
 app = FastAPI(title="FortressLife Sync API", version="0.4.0", lifespan=lifespan)
 
-# Optional CORS for local development of server/web (same-origin in production).
+# CORS for server/web local development (same-origin via Caddy in production).
+# Explicit CORS_ORIGINS always wins. In development only, an empty value falls
+# back to the committed loopback dev-port list so a fresh clone just works.
+# Production NEVER falls back: it stays same-origin unless explicitly configured.
 _cors = [o.strip() for o in settings.cors_origins.split(",") if o.strip()]
+if not _cors and settings.environment == "development":
+    _cors = DEFAULT_DEV_CORS_ORIGINS
 if _cors:
     app.add_middleware(
         CORSMiddleware,

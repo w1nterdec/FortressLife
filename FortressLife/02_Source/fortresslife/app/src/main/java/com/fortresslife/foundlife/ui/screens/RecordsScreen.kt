@@ -44,8 +44,10 @@ import com.fortresslife.foundlife.ui.components.data.DataTopBar
 import com.fortresslife.foundlife.ui.components.data.Heatmap
 import com.fortresslife.foundlife.ui.components.data.WeekBar
 import com.fortresslife.foundlife.ui.components.data.WeeklyBars
+import com.fortresslife.foundlife.ui.components.forest.StoneLedgerSection
 import com.fortresslife.foundlife.ui.theme.DesignTokens
 import com.fortresslife.foundlife.ui.theme.FortressType
+import com.fortresslife.foundlife.ui.theme.LocalContentBundle
 import com.fortresslife.foundlife.ui.theme.LocalFortressColors
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -288,6 +290,13 @@ fun RecordsScreen(
                     Text("开始 ›", style = FortressType.LabelS, color = c.accent)
                 }
             }
+        }
+
+        // Q4 / U-3：石头账本放在「检修」之后。bundle 由 FortressNavHost 通过
+        // LocalContentBundle 提供；签名不变、不新增参数、不伪造逐条石头金额。
+        item {
+            val bundle = LocalContentBundle.current
+            StoneLedgerSection(save = save, bundle = bundle)
         }
     }
 }

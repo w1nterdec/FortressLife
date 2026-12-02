@@ -82,6 +82,12 @@
     </header>
 
     <main id="main" class="main">
+      <!-- 加载失败（非鉴权问题）：保留登录态，可重试 -->
+      <div id="boot-error" class="boot-error" role="status" aria-live="polite" hidden>
+        <p id="boot-error-message" class="muted">加载失败，请稍后重试。</p>
+        <button class="btn btn-soft" id="boot-error-retry" type="button">重试</button>
+      </div>
+
       <!-- 森林 -->
       <section class="view" id="view-forest">
         <div class="greeting">
@@ -143,7 +149,7 @@
       <section class="view" id="view-ledger" hidden>
         <div class="view-head">
           <h2>石头账本</h2>
-          <p class="muted">每一块石头、每一次侵蚀变化，都有记录。</p>
+          <p class="muted">按服务器逻辑日期记录，每天 04:00 UTC 结算。仅显示最近 50 条。</p>
         </div>
         <div id="ledger-list" class="ledger-list"></div>
       </section>

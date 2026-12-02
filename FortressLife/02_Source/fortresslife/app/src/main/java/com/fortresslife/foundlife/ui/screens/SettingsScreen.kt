@@ -45,7 +45,6 @@ import com.fortresslife.foundlife.ui.components.QuoteBlock
 import com.fortresslife.foundlife.ui.components.SectionHeader
 import com.fortresslife.foundlife.ui.components.TopBar
 import com.fortresslife.foundlife.ui.theme.DesignTokens
-import com.fortresslife.foundlife.ui.theme.FortressPalette
 import com.fortresslife.foundlife.ui.theme.LocalFortressColors
 
 @Composable
@@ -101,7 +100,7 @@ fun SettingsScreen(
         }
     }
 
-    Column(Modifier.fillMaxSize().background(FortressPalette.Paper)) {
+    Column(Modifier.fillMaxSize().background(LocalFortressColors.current.canvas)) {
         TopBar(title = "设置", subtitle = "全部本地，无需登录", onBack = onBack)
         LazyColumn(
             Modifier.weight(1f),
@@ -110,7 +109,7 @@ fun SettingsScreen(
         ) {
             item {
                 FortressCard(Modifier.fillMaxWidth()) {
-                    Text("存档", style = MaterialTheme.typography.titleMedium, color = FortressPalette.Ink)
+                    Text("存档", style = MaterialTheme.typography.titleMedium, color = LocalFortressColors.current.ink)
                     Spacer(Modifier.height(DesignTokens.Space.Sm))
                     KeyValueRow("存档 ID", save.saveId.take(8))
                     KeyValueRow("创建时间", fmtDate(save.createdAt))
@@ -123,7 +122,7 @@ fun SettingsScreen(
                     Button(
                         onClick = { exportLauncher.launch("fortresslife-backup-${today}.json") },
                         modifier = Modifier.fillMaxWidth(),
-                        colors = ButtonDefaults.buttonColors(containerColor = FortressPalette.Accent),
+                        colors = ButtonDefaults.buttonColors(containerColor = LocalFortressColors.current.accent),
                     ) { Text("导出全部存档（JSON）") }
                     Spacer(Modifier.height(DesignTokens.Space.Sm))
                     OutlinedButton(
@@ -134,19 +133,19 @@ fun SettingsScreen(
                     Text(
                         "导出的 JSON 是明文，你可以用任何文本编辑器打开检查。",
                         style = MaterialTheme.typography.bodySmall,
-                        color = FortressPalette.InkSoft,
+                        color = LocalFortressColors.current.inkSoft,
                     )
                 }
             }
 
             item {
                 FortressCard(Modifier.fillMaxWidth()) {
-                    Text("打印", style = MaterialTheme.typography.titleMedium, color = FortressPalette.Ink)
+                    Text("打印", style = MaterialTheme.typography.titleMedium, color = LocalFortressColors.current.ink)
                     Spacer(Modifier.height(6.dp))
                     Text(
                         "生成一份 14 天 × 6 项的基础防守打卡表，A4 纵向，可直接打印手填。",
                         style = MaterialTheme.typography.bodySmall,
-                        color = FortressPalette.InkSoft,
+                        color = LocalFortressColors.current.inkSoft,
                     )
                     Spacer(Modifier.height(10.dp))
                     OutlinedButton(
@@ -160,11 +159,11 @@ fun SettingsScreen(
                 FortressCard(Modifier.fillMaxWidth()) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
-                            Text("每日提醒", style = MaterialTheme.typography.titleMedium, color = FortressPalette.Ink)
+                            Text("每日提醒", style = MaterialTheme.typography.titleMedium, color = LocalFortressColors.current.ink)
                             Text(
                                 "每晚 20:00 一条本地通知，不联网",
                                 style = MaterialTheme.typography.bodySmall,
-                                color = FortressPalette.InkSoft,
+                                color = LocalFortressColors.current.inkSoft,
                             )
                         }
                         Switch(
@@ -183,14 +182,14 @@ fun SettingsScreen(
                     Text(
                         "达标日不提醒；关闭后不再安排任何后台任务。",
                         style = MaterialTheme.typography.bodySmall,
-                        color = FortressPalette.InkSoft,
+                        color = LocalFortressColors.current.inkSoft,
                     )
                 }
             }
 
             item {
                 FortressCard(Modifier.fillMaxWidth()) {
-                    Text("关于", style = MaterialTheme.typography.titleMedium, color = FortressPalette.Ink)
+                    Text("关于", style = MaterialTheme.typography.titleMedium, color = LocalFortressColors.current.ink)
                     Spacer(Modifier.height(DesignTokens.Space.Sm))
                     KeyValueRow("版本", versionName)
                     KeyValueRow("网络权限", "未声明")
@@ -203,29 +202,29 @@ fun SettingsScreen(
                     Text(
                         "本 App 不联网、不埋点、不收集任何信息。所有内容来自内置手册文本，不构成医疗建议。",
                         style = MaterialTheme.typography.bodySmall,
-                        color = FortressPalette.InkSoft,
+                        color = LocalFortressColors.current.inkSoft,
                     )
                 }
             }
 
             item {
-                QuoteBlock("卸载 App 或清除数据会丢失全部进度。唯一的保险是定期导出备份。", accent = FortressPalette.Red)
+                QuoteBlock("卸载 App 或清除数据会丢失全部进度。唯一的保险是定期导出备份。", accent = LocalFortressColors.current.red)
             }
 
             item {
                 FortressCard(Modifier.fillMaxWidth()) {
-                    Text("危险操作", style = MaterialTheme.typography.titleMedium, color = FortressPalette.Red)
+                    Text("危险操作", style = MaterialTheme.typography.titleMedium, color = LocalFortressColors.current.red)
                     Spacer(Modifier.height(6.dp))
                     Text(
                         "清除全部本地数据。此操作不可撤销，且不会自动备份。",
                         style = MaterialTheme.typography.bodySmall,
-                        color = FortressPalette.InkSoft,
+                        color = LocalFortressColors.current.inkSoft,
                     )
                     Spacer(Modifier.height(10.dp))
                     OutlinedButton(
                         onClick = { confirmClear = true },
                         modifier = Modifier.fillMaxWidth(),
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = FortressPalette.Red),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = LocalFortressColors.current.red),
                     ) { Text("清除全部本地数据") }
                 }
             }
@@ -235,7 +234,7 @@ fun SettingsScreen(
                 Text(
                     "堡垒状态只能来自你手动录入的现实行为。任何「改参数变好」的功能都不会被加入。",
                     style = MaterialTheme.typography.bodySmall,
-                    color = FortressPalette.InkSoft,
+                    color = LocalFortressColors.current.inkSoft,
                 )
             }
             item { Spacer(Modifier.height(20.dp)) }

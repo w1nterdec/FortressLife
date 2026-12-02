@@ -1,0 +1,332 @@
+classDiagram
+    direction TB
+
+    class GameSave {
+        <<data class · 禁止改动>>
+        +List~FortressZone~ zones
+        +Wallet wallet
+        +List~DailyTaskRecord~ dailyRecords
+        +List~String~ stoneGrants
+        +List~AuditEntry~ audit
+        +List~MonthlyReport~ reports
+    }
+    class Wallet {
+        <<data class · 禁止改动>>
+        +Int stones
+        +Int lifetimeEarned
+        +Int spent
+        +String lastGrantDate
+    }
+    class DailyTaskRecord {
+        <<data class · 禁止改动>>
+        +String logicalDate
+        +List~TaskItemRecord~ items
+        +Int stonesEarned
+        +Long firstSubmitAt
+        +Long updatedAt
+    }
+    class TaskItemRecord {
+        <<data class · 禁止改动>>
+        +String taskId
+        +TaskTier tier
+        +ZoneId zone
+        +Long doneAt
+        +Int erosionDelta
+        +Boolean done
+        +Boolean backfilled
+    }
+    class GroveTree {
+        <<data class · 禁止改动>>
+        +ZoneId zone
+        +GroveStage stage
+        +Int health
+        +Int erosion
+        +Int streakDays
+        +String lastTended
+    }
+    class GroveSummary {
+        <<data class · 禁止改动>>
+        +Int averageHealth
+        +Int flourishing
+        +Int withered
+    }
+    class GroveEngine {
+        <<object · 禁止改动 · 纯函数>>
+        +derive(save, bundle) List~GroveTree~
+        +summary(trees) GroveSummary
+        +baselineTaskIds(bundle) Map
+    }
+    class ContentBundle {
+        <<只读内容包>>
+        +task(id) TaskDef
+        +knowledgeByAnchor(anchor) KnowledgeEntry
+        +baselineTasks(zone) List~TaskDef~
+    }
+    class GameViewModel {
+        <<只读>>
+        +state StateFlow~UiState~
+        +content ContentBundle
+        +today LocalDate
+        +recordOf(date) DailyTaskRecord
+        +toggleTask(id, done)
+        +submitDay()
+        +clearNotice()
+    }
+
+    class ForestTokens {
+        <<@Immutable data class · 新增 · 17 令牌>>
+        +Color bg
+        +Color bg2
+        +Color surface
+        +Color surface2
+        +Color ink
+        +Color ink2
+        +Color muted
+        +Color line
+        +Color green
+        +Color greenDeep
+        +Color greenSoft
+        +Color amber
+        +Color amberSoft
+        +Color red
+        +Color redSoft
+        +Color stone
+        +Brush shadow
+    }
+    class LightForestTokens {
+        <<实例 · 引用 ForestPalette>>
+        +tokens ForestTokens
+    }
+    class DarkForestTokens {
+        <<实例 · 引用 ForestDarkPalette>>
+        +tokens ForestTokens
+    }
+    class ForestPalette {
+        <<object · Color.kt 唯一放色值处>>
+        +Color Paper
+        +Color Surface
+        +Color SurfaceAlt
+        +Color Ink
+        +Color InkSoft
+        +Color Muted
+        +Color Accent
+        +Color Green
+        +Color GreenInk
+        +Color YellowInk
+        +Color RedInk
+        +Color StoneInk
+        +Color Heat0
+        +Color Heat4
+        +ForestSceneLight scene
+    }
+    class ForestDarkPalette {
+        <<object · DarkColor.kt>>
+        +Color Paper
+        +Color Ink
+        +Color Accent
+        +ForestSceneDark scene
+    }
+    class ForestSceneColors {
+        <<@Immutable data class · 新增>>
+        +List~Color~ skyGradient
+        +Color hillFar
+        +Color hillMid
+        +Color hillNear
+        +Color sunCore
+        +Color sunEdge
+        +Color cloud
+        +Color canopy1
+        +Color canopy2
+        +Color canopy3
+        +Color trunkTop
+        +Color trunkBottom
+        +Color witheredBranch
+        +Color fallenLeaf
+    }
+    class FortressColors {
+        <<@Immutable data class · 扩展>>
+        +Color canvas
+        +Color surface
+        +Color sunken
+        +Color ink
+        +Color inkSoft
+        +Color muted
+        +Color accent
+        +Color greenDeep
+        +Color greenSoft
+        +Color amber
+        +Color amberSoft
+        +Color red
+        +Color redSoft
+        +Color greenInk
+        +Color yellowInk
+        +Color redInk
+        +Color stoneInk
+        +Color stone
+        +Color heat0
+        +Color heat4
+        +ForestSceneColors scene
+    }
+    class DesignTokens {
+        <<object · 追加刻度 · 原值不改>>
+        +Dp Touch.Min
+        +Dp Touch.Comfortable
+        +Dp TabBarHeight
+        +Dp SceneMinHeight
+        +Dp Radius.Scene
+        +Dp Radius.Panel
+        +Int PillPercent
+        +Int Motion.SwayMs
+    }
+
+    class ForestScene {
+        <<@Composable · 新增 · Q2 共享>>
+        +ForestScene(trees, summary, onTreeClick, modifier, animate, reducedMotion, caption)
+        +drawSkyAndHills(canvas)
+        +drawSunAndClouds(canvas)
+        +SceneCaption(text)
+    }
+    class TreeArt {
+        <<@Composable · 抽取 · 前4参签名不变>>
+        +TreeArt(stage, health, modifier, animate, phaseIndex)
+        +drawCanopy(canvas, stage, health)
+        +drawTrunk(canvas)
+    }
+    class ZoneCard {
+        <<@Composable · 新增>>
+        +ZoneCard(zoneName, state, health, stage, streakDays, onClick, modifier)
+    }
+    class CapsuleTabBar {
+        <<@Composable · 新增>>
+        +CapsuleTabBar(items, currentRoute, onSelect, modifier)
+    }
+    class ForestTreeSheet {
+        <<@Composable · 新增>>
+        +ForestTreeSheet(tree, zoneState, tasks, redHint, onDismiss, onZoneDetail)
+    }
+    class AdviceCard {
+        <<@Composable · 新增 · Q3 共享>>
+        +AdviceCard(headline, zoneName, reason, action, confidence, source, adopted, onAdopt, onDismiss, modifier)
+    }
+    class StoneLedgerSection {
+        <<@Composable · 新增 · Q4>>
+        +StoneLedgerSection(save, bundle, modifier, maxDays)
+        +summary(wallet) LedgerSummary
+        +dailyRows(save, bundle) List~LedgerRow~
+    }
+    class LedgerRow {
+        <<data class · UI 只读视图模型>>
+        +String logicalDate
+        +Int stonesEarned
+        +List~LedgerItem~ items
+    }
+    class QuickActions {
+        <<@Composable · 新增>>
+        +QuickActions(onSettle, onOpenTasks, onOpenAdvice, undoneCount, modifier)
+    }
+    class MoreRecordsSection {
+        <<@Composable · 新增 · 折叠区>>
+        +MoreRecordsSection(save, record, bundle, today, locked, expanded, onExpandedChange, callbacks)
+    }
+    class HomeScreen {
+        <<@Composable · 签名不变>>
+        +HomeScreen(save, onZoneClick, onOpenTasks, onOpenSettings, onOpenLevels, onEmergencyToggle, onExportBackup, bundle, record, locked, onToggleTask, onSubmit, onOpenRecords, onOpenFortress, onOpenGrove)
+    }
+    class GroveScreen {
+        <<@Composable · 签名不变>>
+        +GroveScreen(save, bundle, onBack, onZoneClick)
+    }
+    class RecordsScreen {
+        <<@Composable · 签名不变>>
+        +RecordsScreen(save, onOpenReview, onOpenZone)
+    }
+    class ReviewReportScreen {
+        <<@Composable · 签名不变>>
+        +ReviewReportScreen(report, bundle, onBack, onAdopt, onExportPdf, adopted)
+    }
+    class KnowledgeScreen {
+        <<@Composable · 签名不变>>
+        +KnowledgeScreen(bundle, initialAnchor, onBack)
+    }
+    class FortressNavHost {
+        <<@Composable · 只读/小改>>
+        +mainRoutes Set~String~
+        +FortressNavHost(vm)
+    }
+    class FortressBottomBar {
+        <<@Composable · 签名不变>>
+        +FortressBottomBar(currentRoute, onSelect)
+        +bottomNavItems List~NavItem~
+    }
+    class ApiError {
+        <<class · app.js · 阶段二修改>>
+        +int status
+        +any detail
+        +string errorCode
+        +string friendlyMessage
+    }
+    class WebApiClient {
+        <<app.js · 阶段二修改>>
+        +apiBase() string
+        +api(path, opts, retried) Promise
+        +refreshTokens() Promise
+        +safeDetail(response) any
+    }
+    class FastAPIRouters {
+        <<server/api/app/routers · 只读>>
+        +game_state() dict
+        +task_complete() dict
+        +daily_settle() dict
+        +game_ledger(limit) dict
+    }
+    class CORSMiddleware {
+        <<main.py · P-01 最小改>>
+        +allow_origins list
+        +allow_methods list
+        +allow_headers list
+    }
+
+    GroveEngine ..> GameSave : 读取 zones / dailyRecords
+    GroveEngine ..> GroveTree : derive
+    GroveEngine ..> GroveSummary : summary
+    GameSave *-- Wallet
+    GameSave *-- DailyTaskRecord
+    GameSave *-- TaskItemRecord
+    DailyTaskRecord *-- TaskItemRecord
+    HomeScreen --> GroveEngine : remember 缓存 derive
+    HomeScreen --> ForestScene : 组合
+    HomeScreen --> QuickActions : 组合
+    HomeScreen --> ZoneCard : 六张
+    HomeScreen --> MoreRecordsSection : 折叠区
+    HomeScreen --> ForestTreeSheet : 点树打开
+    HomeScreen --> GameViewModel : 只读 ui.state / recordOf
+    ForestScene --> TreeArt : 绘制 6 棵（错峰）
+    ForestScene --> ForestSceneColors : 取场景色
+    TreeArt ..> GroveTree : stage / health 决定形态
+    GroveScreen --> ForestScene : Q2 复用同一实现
+    GroveScreen --> TreeArt : Q2 复用
+    GroveScreen --> ZoneCard : 复用
+    RecordsScreen --> StoneLedgerSection : 组合
+    StoneLedgerSection ..> GameSave : 读 wallet / dailyRecords
+    StoneLedgerSection ..> ContentBundle : task(id) 取标题
+    StoneLedgerSection ..> LedgerRow : 生成只读视图模型
+    ReviewReportScreen --> AdviceCard : Q3 复用
+    KnowledgeScreen --> AdviceCard : Q3 复用
+    FortressNavHost --> HomeScreen : composable home
+    FortressNavHost --> GroveScreen : composable grove
+    FortressNavHost --> RecordsScreen : composable records
+    FortressNavHost --> FortressBottomBar : bottomBar
+    FortressBottomBar --> CapsuleTabBar : 转调（签名不变）
+    FortressNavHost --> GameViewModel : vm.state
+    ForestPalette --> FortressColors : 提供浅色
+    ForestDarkPalette --> FortressColors : 提供深色
+    LightForestTokens --> ForestPalette : 引用
+    DarkForestTokens --> ForestDarkPalette : 引用
+    ForestPalette --> ForestSceneColors : scene
+    ForestDarkPalette --> ForestSceneColors : scene
+    FortressColors --> ForestSceneColors : scene
+    DesignTokens ..> ForestScene : 尺寸刻度
+    WebApiClient ..> ApiError : 构造
+    WebApiClient --> CORSMiddleware : 预检 OPTIONS
+    CORSMiddleware --> FastAPIRouters : 放行后路由
+    FastAPIRouters ..> WebApiClient : 200 / 401 / 409 / 422

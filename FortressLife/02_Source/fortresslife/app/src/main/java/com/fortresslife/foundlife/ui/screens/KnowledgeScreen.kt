@@ -42,11 +42,13 @@ import com.fortresslife.foundlife.ui.components.FortressCard
 import com.fortresslife.foundlife.ui.components.QuoteBlock
 import com.fortresslife.foundlife.ui.components.SectionHeader
 import com.fortresslife.foundlife.ui.components.TopBar
+import com.fortresslife.foundlife.ui.components.forest.AdviceCard
+import com.fortresslife.foundlife.ui.components.forest.Confidence
 import com.fortresslife.foundlife.ui.art.ZoneArt
 import com.fortresslife.foundlife.data.model.ZoneId
 import com.fortresslife.foundlife.data.model.ZoneState
 import com.fortresslife.foundlife.ui.theme.DesignTokens
-import com.fortresslife.foundlife.ui.theme.FortressPalette
+import com.fortresslife.foundlife.ui.theme.LocalFortressColors
 
 @Composable
 fun KnowledgeScreen(
@@ -70,14 +72,14 @@ fun KnowledgeScreen(
     // v2.0 P2 本地搜索；v3.0 起跨全部分栏（含 26 条内置手册），纯内存 contains，不联网
     var query by rememberSaveable { mutableStateOf("") }
 
-    Column(Modifier.fillMaxSize().background(FortressPalette.Paper)) {
+    Column(Modifier.fillMaxSize().background(LocalFortressColors.current.canvas)) {
         TopBar(
             title = "知识库",
             subtitle = "全部内容内置，飞行模式可用",
             onBack = onBack,
         )
         // 五个分栏等宽平分一行：ScrollableTabRow 的 90dp 最小宽度会把第五栏挤出屏幕
-        Row(Modifier.fillMaxWidth().background(FortressPalette.Surface)) {
+        Row(Modifier.fillMaxWidth().background(LocalFortressColors.current.surface)) {
             tabs.forEachIndexed { index, t ->
                 val selected = tab == index
                 Column(
@@ -94,7 +96,7 @@ fun KnowledgeScreen(
                     Text(
                         t.tabLabel(),
                         style = MaterialTheme.typography.bodyMedium,
-                        color = if (selected) FortressPalette.Accent else FortressPalette.InkSoft,
+                        color = if (selected) LocalFortressColors.current.accent else LocalFortressColors.current.inkSoft,
                         fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
                     )
                     Spacer(Modifier.height(10.dp))
@@ -102,7 +104,7 @@ fun KnowledgeScreen(
                         Modifier
                             .width(24.dp)
                             .height(2.dp)
-                            .background(if (selected) FortressPalette.Accent else FortressPalette.Surface),
+                            .background(if (selected) LocalFortressColors.current.accent else LocalFortressColors.current.surface),
                     )
                 }
             }
@@ -122,7 +124,7 @@ fun KnowledgeScreen(
             Text(
                 "搜全部 ${bundle.knowledge.size} 条，含内置手册",
                 style = MaterialTheme.typography.bodySmall,
-                color = FortressPalette.InkSoft,
+                color = LocalFortressColors.current.inkSoft,
                 modifier = Modifier.padding(horizontal = DesignTokens.Space.Lg),
             )
         }
@@ -145,7 +147,7 @@ fun KnowledgeScreen(
                             "${results.size} 条结果 · 来自全部分栏"
                         },
                         style = MaterialTheme.typography.bodyMedium,
-                        color = FortressPalette.InkSoft,
+                        color = LocalFortressColors.current.inkSoft,
                     )
                 }
                 tabs.forEach { t ->
@@ -173,6 +175,25 @@ fun KnowledgeScreen(
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
+            // Q3 / 手册锚点建议：从检修报告的「依据」跳进来时，先用共享 AdviceCard
+            // 呈现该锚点命中的手册要点；内容来自本地知识库，五分栏与全局搜索不受影响。
+            val anchorAdvice = initialAnchor?.let { bundle.knowledgeByAnchor(it) }
+            if (anchorAdvice != null) {
+                item {
+                    AdviceCard(
+                        headline = anchorAdvice.title,
+                        zoneName = zoneOf(anchorAdvice.anchor)?.cn ?: "综合",
+                        reason = anchorAdvice.body,
+                        action = originOf(anchorAdvice),
+                        confidence = Confidence.MEDIUM,
+                        source = "内置手册",
+                        adopted = false,
+                        onAdopt = {},
+                        onDismiss = {},
+                        modifier = Modifier.padding(bottom = DesignTokens.Space.Sm),
+                    )
+                }
+            }
             item {
                 QuoteBlock(
                     when (tabs[tab]) {
@@ -202,7 +223,7 @@ fun KnowledgeScreen(
                         Text(
                             "这个分栏还没有条目。",
                             style = MaterialTheme.typography.bodyMedium,
-                            color = FortressPalette.InkSoft,
+                            color = LocalFortressColors.current.inkSoft,
                         )
                     }
                 }
@@ -230,17 +251,17 @@ private fun KnowledgeCard(
             Text(
                 entry.title,
                 style = MaterialTheme.typography.bodyLarge,
-                color = FortressPalette.Ink,
+                color = LocalFortressColors.current.ink,
                 fontWeight = FontWeight.Medium,
                 modifier = Modifier.weight(1f),
             )
-            Text(if (expanded) "−" else "+", style = MaterialTheme.typography.titleMedium, color = FortressPalette.Accent)
+            Text(if (expanded) "−" else "+", style = MaterialTheme.typography.titleMedium, color = LocalFortressColors.current.accent)
         }
         if (expanded) {
             Spacer(Modifier.height(10.dp))
-            Text(entry.body, style = MaterialTheme.typography.bodyMedium, color = FortressPalette.InkSoft)
+            Text(entry.body, style = MaterialTheme.typography.bodyMedium, color = LocalFortressColors.current.inkSoft)
             Spacer(Modifier.height(6.dp))
-            Text(source, style = MaterialTheme.typography.bodySmall, color = FortressPalette.InkSoft)
+            Text(source, style = MaterialTheme.typography.bodySmall, color = LocalFortressColors.current.inkSoft)
         }
     }
 }
@@ -290,9 +311,9 @@ fun StoriesScreen(
     onBack: (() -> Unit)?,
 ) {
     var tab by remember { mutableIntStateOf(0) }
-    Column(Modifier.fillMaxSize().background(FortressPalette.Paper)) {
+    Column(Modifier.fillMaxSize().background(LocalFortressColors.current.canvas)) {
         TopBar(title = "故事集 & 成就", subtitle = "记录你撑过的日子", onBack = onBack)
-        Row(Modifier.fillMaxWidth().background(FortressPalette.Surface)) {
+        Row(Modifier.fillMaxWidth().background(LocalFortressColors.current.surface)) {
             listOf("成就", "堡垒故事集").forEachIndexed { i, label ->
                 Column(
                     Modifier
@@ -304,7 +325,7 @@ fun StoriesScreen(
                     Text(
                         label,
                         style = MaterialTheme.typography.bodyLarge,
-                        color = if (tab == i) FortressPalette.Accent else FortressPalette.InkSoft,
+                        color = if (tab == i) LocalFortressColors.current.accent else LocalFortressColors.current.inkSoft,
                         fontWeight = if (tab == i) FontWeight.SemiBold else FontWeight.Normal,
                     )
                     Spacer(Modifier.height(DesignTokens.Space.Xs))
@@ -312,7 +333,7 @@ fun StoriesScreen(
                         Modifier
                             .width(28.dp)
                             .height(2.dp)
-                            .background(if (tab == i) FortressPalette.Accent else androidx.compose.ui.graphics.Color.Transparent)
+                            .background(if (tab == i) LocalFortressColors.current.accent else androidx.compose.ui.graphics.Color.Transparent)
                     )
                 }
             }
@@ -345,25 +366,25 @@ private fun AchievementList(save: GameSave, bundle: ContentBundle) {
             val unlocked = rec.unlockedAt != null
             FortressCard(Modifier.fillMaxWidth()) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(if (unlocked) "◆" else "◇", color = if (unlocked) FortressPalette.Stone else FortressPalette.Line)
+                    Text(if (unlocked) "◆" else "◇", color = if (unlocked) LocalFortressColors.current.stone else LocalFortressColors.current.line)
                     Spacer(Modifier.width(DesignTokens.Space.Sm))
                     Column(Modifier.weight(1f)) {
                         Text(
                             def?.name ?: rec.achievementId,
                             style = MaterialTheme.typography.bodyLarge,
-                            color = if (unlocked) FortressPalette.Ink else FortressPalette.InkSoft,
+                            color = if (unlocked) LocalFortressColors.current.ink else LocalFortressColors.current.inkSoft,
                             fontWeight = FontWeight.Medium,
                         )
                         Text(
                             if (unlocked) "已解锁" else "未解锁",
                             style = MaterialTheme.typography.bodySmall,
-                            color = if (unlocked) FortressPalette.Green else FortressPalette.InkSoft,
+                            color = if (unlocked) LocalFortressColors.current.green else LocalFortressColors.current.inkSoft,
                         )
                     }
                 }
                 if (unlocked && def != null) {
                     Spacer(Modifier.height(DesignTokens.Space.Sm))
-                    Text(def.narrative, style = MaterialTheme.typography.bodyMedium, color = FortressPalette.InkSoft)
+                    Text(def.narrative, style = MaterialTheme.typography.bodyMedium, color = LocalFortressColors.current.inkSoft)
                 }
             }
         }
@@ -378,14 +399,14 @@ private fun StoryList(stories: List<StoryEntry>) {
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         if (stories.isEmpty()) {
-            item { Text("还没有故事。通关、解锁成就、做出抉择后，这里会慢慢变厚。", color = FortressPalette.InkSoft) }
+            item { Text("还没有故事。通关、解锁成就、做出抉择后，这里会慢慢变厚。", color = LocalFortressColors.current.inkSoft) }
         }
         items(stories.size) { index ->
             val story = stories[stories.size - 1 - index]
             FortressCard(Modifier.fillMaxWidth()) {
-                Text(story.title, style = MaterialTheme.typography.titleMedium, color = FortressPalette.Ink)
+                Text(story.title, style = MaterialTheme.typography.titleMedium, color = LocalFortressColors.current.ink)
                 Spacer(Modifier.height(6.dp))
-                Text(story.body, style = MaterialTheme.typography.bodyMedium, color = FortressPalette.InkSoft)
+                Text(story.body, style = MaterialTheme.typography.bodyMedium, color = LocalFortressColors.current.inkSoft)
             }
         }
     }
@@ -399,7 +420,7 @@ fun SkinsScreen(
     onEquip: (String) -> Unit,
 ) {
     val all = com.fortresslife.foundlife.domain.economy.SkinCatalog.all
-    Column(Modifier.fillMaxSize().background(FortressPalette.Paper)) {
+    Column(Modifier.fillMaxSize().background(LocalFortressColors.current.canvas)) {
         TopBar(
             title = "装饰收藏",
             subtitle = "基石只能买外观，不能买数值",
@@ -432,19 +453,19 @@ fun SkinsScreen(
                         }
                         Spacer(Modifier.width(DesignTokens.Space.Md))
                         Column(Modifier.weight(1f)) {
-                            Text(skin.name, style = MaterialTheme.typography.titleMedium, color = FortressPalette.Ink)
-                            Text(skin.description, style = MaterialTheme.typography.bodySmall, color = FortressPalette.InkSoft)
+                            Text(skin.name, style = MaterialTheme.typography.titleMedium, color = LocalFortressColors.current.ink)
+                            Text(skin.description, style = MaterialTheme.typography.bodySmall, color = LocalFortressColors.current.inkSoft)
                         }
                         Spacer(Modifier.width(DesignTokens.Space.Sm))
                         when {
-                            equipped -> Text("使用中", style = MaterialTheme.typography.bodySmall, color = FortressPalette.GreenInk)
+                            equipped -> Text("使用中", style = MaterialTheme.typography.bodySmall, color = LocalFortressColors.current.greenInk)
                             owned -> androidx.compose.material3.OutlinedButton(onClick = { onEquip(skin.id) }) { Text("使用") }
                             else -> androidx.compose.material3.Button(
                                 onClick = { onPurchase(skin.id) },
                                 enabled = save.wallet.stones >= skin.price,
                                 colors = androidx.compose.material3.ButtonDefaults.buttonColors(
-                                    containerColor = FortressPalette.Accent,
-                                    disabledContainerColor = FortressPalette.Line,
+                                    containerColor = LocalFortressColors.current.accent,
+                                    disabledContainerColor = LocalFortressColors.current.line,
                                 ),
                             ) { Text("◆ ${skin.price}") }
                         }
@@ -455,7 +476,7 @@ fun SkinsScreen(
                 Text(
                     "基石来源：完成每日任务、月度检修、季度评估。没有内购，没有抽奖，没有看广告换基石。",
                     style = MaterialTheme.typography.bodySmall,
-                    color = FortressPalette.InkSoft,
+                    color = LocalFortressColors.current.inkSoft,
                 )
             }
         }

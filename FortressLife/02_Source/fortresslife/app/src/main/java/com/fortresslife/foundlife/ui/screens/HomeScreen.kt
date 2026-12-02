@@ -77,8 +77,16 @@ import com.fortresslife.foundlife.ui.components.data.TaskCheckRow
 import com.fortresslife.foundlife.ui.components.data.TaskFeedback
 import com.fortresslife.foundlife.ui.components.data.ZonePulseStrip
 import com.fortresslife.foundlife.ui.components.data.taskFeedback
+import com.fortresslife.foundlife.domain.grove.GroveEngine
+import com.fortresslife.foundlife.domain.grove.GroveStage
+import com.fortresslife.foundlife.ui.components.forest.ForestScene
+import com.fortresslife.foundlife.ui.components.forest.ForestTopBar
+import com.fortresslife.foundlife.ui.components.forest.ForestTreeSheet
+import com.fortresslife.foundlife.ui.components.forest.MoreRecordsSection
+import com.fortresslife.foundlife.ui.components.forest.QuickActions
+import com.fortresslife.foundlife.ui.components.forest.TaskItemView
+import com.fortresslife.foundlife.ui.components.forest.ZoneCard
 import com.fortresslife.foundlife.ui.theme.DesignTokens
-import com.fortresslife.foundlife.ui.theme.FortressPalette
 import com.fortresslife.foundlife.ui.theme.FortressType
 import com.fortresslife.foundlife.ui.theme.LocalFortressColors
 import kotlinx.coroutines.delay
@@ -98,7 +106,7 @@ fun SplashScreen(onFinished: () -> Unit) {
             .fillMaxSize()
             .background(
                 androidx.compose.ui.graphics.Brush.verticalGradient(
-                    listOf(FortressPalette.Paper, FortressPalette.SurfaceAlt)
+                    listOf(LocalFortressColors.current.canvas, LocalFortressColors.current.sunken)
                 )
             ),
         contentAlignment = Alignment.Center,
@@ -108,13 +116,13 @@ fun SplashScreen(onFinished: () -> Unit) {
                 ZoneArt(ZoneId.SLEEP, ZoneState.GREEN, Modifier.fillMaxSize())
             }
             Spacer(Modifier.height(18.dp))
-            Text("筑基人生", style = MaterialTheme.typography.displaySmall, color = FortressPalette.Ink)
+            Text("筑基人生", style = MaterialTheme.typography.displaySmall, color = LocalFortressColors.current.ink)
             Spacer(Modifier.height(DesignTokens.Space.Xs))
-            Text("FortressLife", style = MaterialTheme.typography.bodySmall, color = FortressPalette.InkSoft)
+            Text("FortressLife", style = MaterialTheme.typography.bodySmall, color = LocalFortressColors.current.inkSoft)
             Spacer(Modifier.height(20.dp))
-            Text("一座属于你的身体堡垒", style = MaterialTheme.typography.bodyLarge, color = FortressPalette.InkSoft)
+            Text("一座属于你的身体堡垒", style = MaterialTheme.typography.bodyLarge, color = LocalFortressColors.current.inkSoft)
             Spacer(Modifier.height(40.dp))
-            Text("无网络 · 无账号 · 数据只在本机", style = MaterialTheme.typography.bodySmall, color = FortressPalette.InkSoft.copy(alpha = 0.7f))
+            Text("无网络 · 无账号 · 数据只在本机", style = MaterialTheme.typography.bodySmall, color = LocalFortressColors.current.inkSoft.copy(alpha = 0.7f))
         }
     }
 }
@@ -162,14 +170,14 @@ fun OnboardingScreen(onDone: () -> Unit) {
     Column(
         Modifier
             .fillMaxSize()
-            .background(FortressPalette.Paper)
+            .background(LocalFortressColors.current.canvas)
             .padding(horizontal = 22.dp, vertical = 18.dp)
     ) {
         LinearProgressIndicator(
             progress = { (page + 1f) / onboardingPages.size },
             modifier = Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(DesignTokens.Radius.PillPercent)),
-            color = FortressPalette.Accent,
-            trackColor = FortressPalette.SurfaceAlt,
+            color = LocalFortressColors.current.accent,
+            trackColor = LocalFortressColors.current.sunken,
         )
         Spacer(Modifier.height(28.dp))
 
@@ -178,9 +186,9 @@ fun OnboardingScreen(onDone: () -> Unit) {
             ZoneArt(onboardingPages[page].zone, ZoneState.GREEN, Modifier.size(150.dp))
         }
         Spacer(Modifier.height(18.dp))
-        Text(onboardingPages[page].title, style = MaterialTheme.typography.headlineMedium, color = FortressPalette.Ink)
+        Text(onboardingPages[page].title, style = MaterialTheme.typography.headlineMedium, color = LocalFortressColors.current.ink)
         Spacer(Modifier.height(DesignTokens.Space.Md))
-        Text(onboardingPages[page].body, style = MaterialTheme.typography.bodyLarge, color = FortressPalette.InkSoft)
+        Text(onboardingPages[page].body, style = MaterialTheme.typography.bodyLarge, color = LocalFortressColors.current.inkSoft)
 
         Spacer(Modifier.weight(1f))
 
@@ -190,7 +198,7 @@ fun OnboardingScreen(onDone: () -> Unit) {
                 Text(
                     "我已理解：卸载或清除数据会丢失全部进度，我会自己导出备份。",
                     style = MaterialTheme.typography.bodySmall,
-                    color = FortressPalette.Ink,
+                    color = LocalFortressColors.current.ink,
                 )
             }
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
@@ -198,7 +206,7 @@ fun OnboardingScreen(onDone: () -> Unit) {
                 Text(
                     "我已理解：本 App 不提供医疗诊断，红灯时我会优先处理现实问题。",
                     style = MaterialTheme.typography.bodySmall,
-                    color = FortressPalette.Ink,
+                    color = LocalFortressColors.current.ink,
                 )
             }
             Spacer(Modifier.height(10.dp))
@@ -213,8 +221,8 @@ fun OnboardingScreen(onDone: () -> Unit) {
                 modifier = Modifier.weight(1f).height(48.dp),
                 enabled = !last || (risk1 && risk2),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = FortressPalette.Accent,
-                    disabledContainerColor = FortressPalette.Line,
+                    containerColor = LocalFortressColors.current.accent,
+                    disabledContainerColor = LocalFortressColors.current.line,
                 ),
             ) {
                 Text(if (last) "进入堡垒" else "下一步", fontWeight = FontWeight.SemiBold)
@@ -224,7 +232,7 @@ fun OnboardingScreen(onDone: () -> Unit) {
         Text(
             "本 App 不联网、不收集数据。飞行模式下功能完全一致。",
             style = MaterialTheme.typography.bodySmall,
-            color = FortressPalette.InkSoft,
+            color = LocalFortressColors.current.inkSoft,
             modifier = Modifier.fillMaxWidth(),
             textAlign = TextAlign.Center,
         )
@@ -257,6 +265,11 @@ fun HomeScreen(
 ) {
     val c = LocalFortressColors.current
     val fontScale = LocalDensity.current.fontScale
+    // Q1 A+：森林主干派生数据（只读本地存档，GroveEngine 纯函数）
+    val trees = remember(save.zones, save.dailyRecords, bundle) { GroveEngine.derive(save, bundle) }
+    val summary = remember(trees) { GroveEngine.summary(trees) }
+    var moreExpanded by rememberSaveable { mutableStateOf(false) }
+    var sheetZone by remember { mutableStateOf<ZoneId?>(null) }
     val today = LocalGameToday.current
     val todayRecord = record ?: save.dailyRecords.firstOrNull { it.logicalDate == today.toString() }
     val emergency = save.emergency.isOn(today)
@@ -309,7 +322,124 @@ fun HomeScreen(
             Modifier.fillMaxSize(),
             contentPadding = PaddingValues(bottom = DesignTokens.Space.Xl),
         ) {
+        // ---- Q1 A+ Web 主干 ----
         item {
+            ForestTopBar(
+                averageHealth = summary.averageHealth,
+                stones = save.wallet.stones,
+                onRefresh = {},
+                compact = fontScale > 1.4f,
+            )
+        }
+
+        item {
+            Column(Modifier.padding(horizontal = DesignTokens.Space.Screen, vertical = DesignTokens.Space.Sm)) {
+                Text(
+                    "早上好，${save.profile.nickname.ifBlank { "你" }}",
+                    style = FortressType.TitleL,
+                    color = c.ink,
+                )
+                Text(
+                    today.format(DateTimeFormatter.ofPattern("yyyy.MM.dd · EEE", Locale.SIMPLIFIED_CHINESE)),
+                    style = FortressType.Micro,
+                    color = c.inkSoft,
+                )
+            }
+        }
+
+        item {
+            ForestScene(
+                trees = trees,
+                summary = summary,
+                onTreeClick = { zoneId -> sheetZone = zoneId },
+            )
+        }
+
+        item {
+            QuickActions(
+                onSettle = onSubmit,
+                onOpenTasks = onOpenTasks,
+                // U-2：不新增 onOpenAdvice 参数，复用 onOpenRecords → 月度检修 → 建议卡
+                onOpenAdvice = onOpenRecords,
+                undoneCount = baseline.count { it.id !in doneIds },
+            )
+        }
+
+        item {
+            Column(Modifier.padding(horizontal = DesignTokens.Space.Screen, vertical = DesignTokens.Space.Sm)) {
+                Text("六分区", style = FortressType.TitleS, color = c.ink)
+                Spacer(Modifier.height(DesignTokens.Space.Sm))
+                save.zones.sortedBy { it.zoneId.ordinal }.chunked(2).forEach { pair ->
+                    Row(
+                        Modifier.fillMaxWidth().padding(vertical = DesignTokens.Space.Xs),
+                        horizontalArrangement = Arrangement.spacedBy(DesignTokens.Space.Md),
+                    ) {
+                        pair.forEach { zone ->
+                            val tree = trees.firstOrNull { it.zone == zone.zoneId }
+                            ZoneCard(
+                                zoneName = zone.zoneId.cn,
+                                state = zone.state,
+                                health = tree?.health ?: (100 - zone.erosion),
+                                stage = tree?.stage ?: GroveStage.SEEDLING,
+                                streakDays = tree?.streakDays ?: 0,
+                                onClick = { sheetZone = zone.zoneId },
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        item {
+            Column(Modifier.padding(horizontal = DesignTokens.Space.Screen, vertical = DesignTokens.Space.Sm)) {
+                Text("今日待办", style = FortressType.TitleS, color = c.ink)
+                Spacer(Modifier.height(DesignTokens.Space.Xs))
+                if (baseline.isEmpty()) {
+                    Text(
+                        "今天没有待办的基础任务。",
+                        style = FortressType.BodyM,
+                        color = c.inkSoft,
+                        modifier = Modifier.heightIn(min = DesignTokens.Touch.Min),
+                    )
+                } else {
+                    baseline.take(3).forEach { task ->
+                        TaskCheckRow(
+                            task = task,
+                            checked = task.id in doneIds,
+                            enabled = !locked,
+                            zoneState = zoneOf[task.zone]?.state,
+                            onCheckedChange = { checked ->
+                                onToggleTask(task.id, checked)
+                                feedback = taskFeedback(task, checked)
+                            },
+                            onClick = onOpenTasks,
+                        )
+                    }
+                }
+            }
+        }
+
+        // ---- ① 更多记录（默认收起，rememberSaveable 记忆；原有功能一项不删）----
+        item {
+            MoreRecordsSection(
+                save = save,
+                record = todayRecord,
+                bundle = bundle,
+                today = today,
+                locked = locked,
+                expanded = moreExpanded,
+                onExpandedChange = { moreExpanded = it },
+                onSubmit = onSubmit,
+                onToggleTask = onToggleTask,
+                onOpenRecords = onOpenRecords,
+                onOpenGrove = onOpenGrove,
+                onZoneClick = onZoneClick,
+                onEmergencyToggle = onEmergencyToggle,
+                onExportBackup = onExportBackup,
+                onOpenLevels = onOpenLevels,
+                onOpenSettings = onOpenSettings,
+                content = {
             DataTopBar(
                 title = "今日",
                 subtitle = today.format(DateTimeFormatter.ofPattern("yyyy.MM.dd · EEE", Locale.SIMPLIFIED_CHINESE)),
@@ -362,13 +492,9 @@ fun HomeScreen(
                     }
                 },
             )
-        }
 
-        item {
             GroveEntryCard(save = save, bundle = bundle, onClick = onOpenGrove)
-        }
 
-        item {
             BoxWithConstraints(
                 Modifier
                     .fillMaxWidth()
@@ -424,9 +550,7 @@ fun HomeScreen(
                     }
                 }
             }
-        }
 
-        item {
             Column(Modifier.padding(horizontal = DesignTokens.Space.Screen)) {
                 DataSectionLabel(
                     text = if (emergency) "基础防守 · 应急" else "基础防守",
@@ -490,9 +614,7 @@ fun HomeScreen(
                     )
                 }
             }
-        }
 
-        item {
             Column(Modifier.padding(horizontal = DesignTokens.Space.Screen)) {
                 DataSectionLabel(
                     text = "六分区",
@@ -511,9 +633,7 @@ fun HomeScreen(
                     modifier = Modifier.padding(top = DesignTokens.Space.Sm),
                 )
             }
-        }
 
-        item {
             Column(Modifier.padding(horizontal = DesignTokens.Space.Screen)) {
                 DataSectionLabel(
                     text = "最近 12 周",
@@ -558,9 +678,7 @@ fun HomeScreen(
                     Text("多", style = FortressType.Micro, color = c.inkSoft)
                 }
             }
-        }
 
-        item {
             Row(
                 Modifier
                     .fillMaxWidth()
@@ -589,9 +707,7 @@ fun HomeScreen(
                     ),
                 )
             }
-        }
 
-        item {
             Column(
                 Modifier
                     .fillMaxWidth()
@@ -624,8 +740,35 @@ fun HomeScreen(
                     textAlign = TextAlign.Center,
                 )
             }
+                },
+            )
+        }
+
+    }
+    // Q1 A+：六树 / 六分区卡点击打开树详情 Sheet，仍可从「更多记录」里的脉条直达 zone/{id}
+    sheetZone?.let { zoneId ->
+        val tree = trees.firstOrNull { it.zone == zoneId }
+        if (tree != null) {
+            ForestTreeSheet(
+                tree = tree,
+                zoneState = zoneOf[zoneId]?.state ?: ZoneState.GREEN,
+                tasks = todayRecord?.items?.filter { it.zone == zoneId }
+                    ?.map { item ->
+                        TaskItemView(
+                            title = bundle?.task(item.taskId)?.title ?: item.taskId,
+                            done = item.done,
+                            tierLabel = item.tier.name,
+                        )
+                    }.orEmpty(),
+                redHint = if (zoneOf[zoneId]?.state == ZoneState.RED) {
+                    "这棵树现在需要照顾。打卡不会降低侵蚀，请按就医提示处理后再回来。"
+                } else null,
+                onDismiss = { sheetZone = null },
+                onZoneDetail = { onZoneClick(zoneId); sheetZone = null },
+            )
         }
     }
+
     FeedbackBar(
             message = feedback?.text,
             actionLabel = if (feedback?.canUndo == true) "取消记录" else null,

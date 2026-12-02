@@ -51,6 +51,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.fortresslife.foundlife.data.model.ZoneState
+import com.fortresslife.foundlife.ui.components.forest.CapsuleTabBar
 import com.fortresslife.foundlife.ui.theme.DesignTokens
 import com.fortresslife.foundlife.ui.theme.FortressPalette
 import com.fortresslife.foundlife.ui.theme.FortressType
@@ -137,7 +138,7 @@ fun ErosionBar(
                 .fillMaxWidth()
                 .height(DesignTokens.Layout.BarTrackHeight)
                 .clip(RoundedCornerShape(DesignTokens.Radius.PillPercent))
-                .background(FortressPalette.SurfaceAlt)
+                .background(LocalFortressColors.current.sunken)
         ) {
             Box(
                 Modifier
@@ -150,7 +151,7 @@ fun ErosionBar(
         if (showLabel) {
             Spacer(Modifier.height(DesignTokens.Space.Xs))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("侵蚀", style = MaterialTheme.typography.bodySmall, color = FortressPalette.InkSoft)
+                Text("侵蚀", style = MaterialTheme.typography.bodySmall, color = LocalFortressColors.current.inkSoft)
                 Text(
                     "$erosion / 100",
                     style = MaterialTheme.typography.bodySmall,
@@ -167,16 +168,16 @@ fun StoneChip(stones: Int, modifier: Modifier = Modifier) {
     Row(
         modifier = modifier
             .clip(RoundedCornerShape(DesignTokens.Radius.PillPercent))
-            .background(FortressPalette.SurfaceAlt)
+            .background(LocalFortressColors.current.sunken)
             .padding(horizontal = DesignTokens.Space.Md, vertical = DesignTokens.Space.Xs),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text("◆", color = FortressPalette.StoneInk, style = MaterialTheme.typography.labelLarge)
+        Text("◆", color = LocalFortressColors.current.stoneInk, style = MaterialTheme.typography.labelLarge)
         Spacer(Modifier.width(DesignTokens.Space.Xs))
         Text(
             "$stones",
             style = MaterialTheme.typography.labelLarge,
-            color = FortressPalette.Ink,
+            color = LocalFortressColors.current.ink,
             fontWeight = FontWeight.SemiBold,
         )
     }
@@ -205,8 +206,8 @@ fun FortressCard(
                 scaleY = scale
             }
             .clip(shape)
-            .background(FortressPalette.Surface)
-            .border(DesignTokens.Layout.Divider, FortressPalette.Line, shape)
+            .background(LocalFortressColors.current.surface)
+            .border(DesignTokens.Layout.Divider, LocalFortressColors.current.line, shape)
             .then(
                 if (onClick != null) Modifier.clickable(
                     interactionSource = interaction,
@@ -230,13 +231,13 @@ fun SectionHeader(title: String, subtitle: String? = null, trailing: @Composable
             Text(
                 title,
                 style = MaterialTheme.typography.headlineSmall,
-                color = FortressPalette.Ink,
+                color = LocalFortressColors.current.ink,
             )
             if (subtitle != null) {
                 Text(
                     subtitle,
                     style = MaterialTheme.typography.bodySmall,
-                    color = FortressPalette.InkSoft,
+                    color = LocalFortressColors.current.inkSoft,
                 )
             }
         }
@@ -254,13 +255,13 @@ fun TopBar(
     Row(
         Modifier
             .fillMaxWidth()
-            .background(FortressPalette.Paper)
+            .background(LocalFortressColors.current.canvas)
             .padding(horizontal = DesignTokens.Space.Sm, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (onBack != null) {
             IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回", tint = FortressPalette.Ink)
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回", tint = LocalFortressColors.current.ink)
             }
         } else {
             Spacer(Modifier.width(DesignTokens.Space.Sm))
@@ -270,13 +271,13 @@ fun TopBar(
             Text(
                 title,
                 style = MaterialTheme.typography.titleMedium,
-                color = FortressPalette.Ink,
+                color = LocalFortressColors.current.ink,
             )
             if (subtitle != null) {
                 Text(
                     subtitle,
                     style = MaterialTheme.typography.bodySmall,
-                    color = FortressPalette.InkSoft,
+                    color = LocalFortressColors.current.inkSoft,
                 )
             }
         }
@@ -288,68 +289,37 @@ fun TopBar(
 data class NavItem(val route: String, val label: String, val icon: ImageVector)
 
 val bottomNavItems = listOf(
-    NavItem("home", "今日", Icons.Outlined.Today),
+    NavItem("home", "森林", Icons.Outlined.Today),
     NavItem("records", "记录", Icons.Outlined.BarChart),
     NavItem("fortress", "堡垒", Icons.Outlined.Shield),
     NavItem("knowledge", "知识", Icons.AutoMirrored.Outlined.MenuBook),
     NavItem("me", "我的", Icons.Outlined.Person),
 )
 
+/**
+ * 底栏外观换成 Web 悬浮胶囊（Q1 A+）。公开签名 `(currentRoute, onSelect)` 一字未改，
+ * 只把函数体改为转调共享的 [CapsuleTabBar]；route 字符串、数量、层级、`mainRoutes`
+ * 与 32 张 golden 用例的按名调用均不受影响。
+ */
 @Composable
 fun FortressBottomBar(currentRoute: String?, onSelect: (String) -> Unit) {
-    val c = LocalFortressColors.current
-    Column(Modifier.fillMaxWidth().background(c.surface)) {
-        Box(Modifier.fillMaxWidth().height(DesignTokens.Layout.Hairline).background(c.line))
-        Row(Modifier.fillMaxWidth().height(DesignTokens.Layout.BottomBarHeight)) {
-            bottomNavItems.forEach { item ->
-                val selected = currentRoute == item.route
-                Column(
-                    Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
-                        .clickable(role = Role.Tab, onClickLabel = item.label) { onSelect(item.route) }
-                        .semantics(mergeDescendants = true) {
-                            this.selected = selected
-                            contentDescription = item.label
-                            role = Role.Tab
-                        },
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center,
-                ) {
-                    Icon(
-                        item.icon,
-                        contentDescription = null,
-                        tint = if (selected) c.ink else c.inkSoft,
-                        modifier = Modifier.size(DesignTokens.Icon.Nav),
-                    )
-                    Spacer(Modifier.height(3.dp))
-                    Text(
-                        item.label,
-                        style = FortressType.NavLabel,
-                        color = if (selected) c.ink else c.inkSoft,
-                    )
-                    Spacer(Modifier.height(3.dp))
-                    Box(
-                        Modifier
-                            .size(3.dp)
-                            .clip(CircleShape)
-                            .background(if (selected) c.accent else Color.Transparent),
-                    )
-                }
-            }
-        }
-    }
+    CapsuleTabBar(
+        items = bottomNavItems,
+        currentRoute = currentRoute,
+        onSelect = onSelect,
+    )
 }
 
 @Composable
-fun KeyValueRow(key: String, value: String, valueColor: Color = FortressPalette.Ink) {
+fun KeyValueRow(key: String, value: String, valueColor: Color = Color.Unspecified) {
+    val resolvedValueColor = if (valueColor == Color.Unspecified) LocalFortressColors.current.ink else valueColor
     Row(
         Modifier.fillMaxWidth().heightIn(min = 26.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(key, style = MaterialTheme.typography.bodyMedium, color = FortressPalette.InkSoft)
+        Text(key, style = MaterialTheme.typography.bodyMedium, color = LocalFortressColors.current.inkSoft)
         Spacer(Modifier.weight(1f))
-        Text(value, style = MaterialTheme.typography.bodyMedium, color = valueColor, fontWeight = FontWeight.Medium)
+        Text(value, style = MaterialTheme.typography.bodyMedium, color = resolvedValueColor, fontWeight = FontWeight.Medium)
     }
 }
 
@@ -359,30 +329,31 @@ fun HDivider() {
         Modifier
             .fillMaxWidth()
             .height(1.dp)
-            .background(FortressPalette.Line.copy(alpha = 0.6f))
+            .background(LocalFortressColors.current.line.copy(alpha = 0.6f))
     )
 }
 
 @Composable
-fun QuoteBlock(text: String, accent: Color = FortressPalette.Accent) {
+fun QuoteBlock(text: String, accent: Color = Color.Unspecified) {
+    val resolvedAccent = if (accent == Color.Unspecified) LocalFortressColors.current.accent else accent
     Row(
         Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(DesignTokens.Radius.Sm))
-            .background(accent.copy(alpha = 0.07f))
+            .background(resolvedAccent.copy(alpha = 0.07f))
             .padding(DesignTokens.Space.Md),
     ) {
         Box(
             Modifier
                 .width(3.dp)
                 .heightIn(min = 34.dp)
-                .background(accent.copy(alpha = 0.7f), RoundedCornerShape(2.dp))
+                .background(resolvedAccent.copy(alpha = 0.7f), RoundedCornerShape(2.dp))
         )
         Spacer(Modifier.width(10.dp))
         Text(
             text,
             style = MaterialTheme.typography.bodyMedium,
-            color = FortressPalette.InkSoft,
+            color = LocalFortressColors.current.inkSoft,
         )
     }
 }
@@ -391,7 +362,7 @@ fun QuoteBlock(text: String, accent: Color = FortressPalette.Accent) {
 fun Chip(text: String, selected: Boolean = false, onClick: (() -> Unit)? = null) {
     Surface(
         shape = RoundedCornerShape(DesignTokens.Radius.PillPercent),
-        color = if (selected) FortressPalette.Accent else FortressPalette.SurfaceAlt,
+        color = if (selected) LocalFortressColors.current.accent else LocalFortressColors.current.sunken,
         modifier = Modifier
             .clip(RoundedCornerShape(DesignTokens.Radius.PillPercent))
             .then(if (onClick != null) Modifier.clickable { onClick() } else Modifier),
@@ -400,7 +371,7 @@ fun Chip(text: String, selected: Boolean = false, onClick: (() -> Unit)? = null)
             text,
             modifier = Modifier.padding(horizontal = DesignTokens.Space.Md, vertical = 6.dp),
             style = MaterialTheme.typography.bodySmall,
-            color = if (selected) FortressPalette.Surface else FortressPalette.InkSoft,
+            color = if (selected) LocalFortressColors.current.surface else LocalFortressColors.current.inkSoft,
             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
         )
     }

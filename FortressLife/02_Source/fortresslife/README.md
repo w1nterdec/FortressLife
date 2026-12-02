@@ -20,6 +20,12 @@
 > `FortressLife_v2.0_P0_变更说明.md`、`FortressLife_v2.0_P1_构建与发布可信.md`、
 > `FortressLife_v2.0_P2_界面与无障碍.md`、`FortressLife_移动端UI设计美化任务书.md`、
 > `FortressLife_v2.0_B2-B6_视觉与质量收官.md`。
+>
+> **v4.0（森林 UI）**：以 `server/web/` 为设计基准的整体换皮——森林色板与 17 令牌、
+> 六树原生 Canvas 场景、悬浮胶囊底栏、树详情 Sheet / 建议卡 / 石头账本、P0 深浅色与无障碍。
+> 六分区以代码枚举 `ZoneId` 为准：睡眠中枢 / 肌力库房 / 营养食堂 / 体表防线 / 精神中枢 / 体态骨架。
+> 规格、令牌映射与遗留项见 `../../04_Docs/FortressLife_v4.0_森林UI设计说明.md`；
+> v3.0 文档保留为历史记录。
 
 单机离线现实健康养成 App。包名 `com.fortresslife.foundlife`，minSdk 26（Android 8.0），targetSdk 35，Kotlin 2.0 + Jetpack Compose。
 

@@ -55,7 +55,7 @@ import com.fortresslife.foundlife.data.model.ZoneId
 import com.fortresslife.foundlife.data.model.ZoneState
 import com.fortresslife.foundlife.ui.art.EventArt
 import com.fortresslife.foundlife.ui.theme.DesignTokens
-import com.fortresslife.foundlife.ui.theme.FortressPalette
+import com.fortresslife.foundlife.ui.theme.LocalFortressColors
 
 /** 就医导航条目：红灯弹窗直接复用知识库内容，不另写一份文案 */
 fun medicalEntriesFor(bundle: ContentBundle, zoneId: ZoneId): List<KnowledgeEntry> {
@@ -111,13 +111,13 @@ fun RedAlertDialog(
                 .navigationBarsPadding()
                 // TalkBack：进入强制弹窗时先播报这是一个不可跳过的就医指引
                 .semantics { paneTitle = "红灯就医指引，必须阅读到底才能确认" },
-            color = FortressPalette.Paper,
+            color = LocalFortressColors.current.canvas,
         ) {
             Column(Modifier.fillMaxSize()) {
                 Column(
                     Modifier
                         .fillMaxWidth()
-                        .background(FortressPalette.Red)
+                        .background(LocalFortressColors.current.red)
                         .padding(horizontal = 22.dp, vertical = 18.dp)
                 ) {
                     Text(
@@ -127,13 +127,13 @@ fun RedAlertDialog(
                             stringResource(R.string.red_title_many, zones.size)
                         },
                         style = MaterialTheme.typography.headlineSmall,
-                        color = FortressPalette.Surface,
+                        color = LocalFortressColors.current.surface,
                     )
                     Spacer(Modifier.height(6.dp))
                     Text(
                         stringResource(R.string.red_subtitle),
                         style = MaterialTheme.typography.bodyMedium,
-                        color = FortressPalette.Surface.copy(alpha = 0.86f),
+                        color = LocalFortressColors.current.surface.copy(alpha = 0.86f),
                     )
                 }
 
@@ -147,7 +147,7 @@ fun RedAlertDialog(
                         Text(
                             "· ${zone.zoneId.cn}：侵蚀 ${zone.erosion}/100",
                             style = MaterialTheme.typography.bodyMedium,
-                            color = FortressPalette.Red,
+                            color = LocalFortressColors.current.red,
                             fontWeight = FontWeight.SemiBold,
                         )
                     }
@@ -156,7 +156,7 @@ fun RedAlertDialog(
                     Text(
                         stringResource(R.string.red_three_things),
                         style = MaterialTheme.typography.titleMedium,
-                        color = FortressPalette.Ink,
+                        color = LocalFortressColors.current.ink,
                     )
                     Spacer(Modifier.height(DesignTokens.Space.Sm))
                     listOf(
@@ -164,7 +164,7 @@ fun RedAlertDialog(
                         stringResource(R.string.red_step_2),
                         stringResource(R.string.red_step_3),
                     ).forEach {
-                        Text(it, style = MaterialTheme.typography.bodyMedium, color = FortressPalette.Ink)
+                        Text(it, style = MaterialTheme.typography.bodyMedium, color = LocalFortressColors.current.ink)
                         Spacer(Modifier.height(DesignTokens.Space.Xs))
                     }
 
@@ -172,13 +172,13 @@ fun RedAlertDialog(
                     Text(
                         stringResource(R.string.red_no_clear_title),
                         style = MaterialTheme.typography.titleMedium,
-                        color = FortressPalette.Ink,
+                        color = LocalFortressColors.current.ink,
                     )
                     Spacer(Modifier.height(6.dp))
                     Text(
                         stringResource(R.string.red_no_clear_body),
                         style = MaterialTheme.typography.bodyMedium,
-                        color = FortressPalette.InkSoft,
+                        color = LocalFortressColors.current.inkSoft,
                     )
 
                     Spacer(Modifier.height(18.dp))
@@ -187,13 +187,13 @@ fun RedAlertDialog(
                             Text(
                                 entry.title,
                                 style = MaterialTheme.typography.titleMedium,
-                                color = FortressPalette.Ink,
+                                color = LocalFortressColors.current.ink,
                             )
                             Spacer(Modifier.height(DesignTokens.Space.Xs))
                             Text(
                                 entry.body,
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = FortressPalette.InkSoft,
+                                color = LocalFortressColors.current.inkSoft,
                             )
                             Spacer(Modifier.height(14.dp))
                         }
@@ -201,30 +201,30 @@ fun RedAlertDialog(
 
                     if (showAllGuide) {
                         Spacer(Modifier.height(10.dp))
-                        Text("完整就医导航", style = MaterialTheme.typography.titleMedium, color = FortressPalette.Ink)
+                        Text("完整就医导航", style = MaterialTheme.typography.titleMedium, color = LocalFortressColors.current.ink)
                         Spacer(Modifier.height(DesignTokens.Space.Sm))
                         bundle.knowledgeTab(KnowledgeTab.MEDICAL).forEach { entry ->
-                            Text(entry.title, style = MaterialTheme.typography.titleMedium, color = FortressPalette.Ink)
+                            Text(entry.title, style = MaterialTheme.typography.titleMedium, color = LocalFortressColors.current.ink)
                             Spacer(Modifier.height(DesignTokens.Space.Xs))
-                            Text(entry.body, style = MaterialTheme.typography.bodyMedium, color = FortressPalette.InkSoft)
+                            Text(entry.body, style = MaterialTheme.typography.bodyMedium, color = LocalFortressColors.current.inkSoft)
                             Spacer(Modifier.height(DesignTokens.Space.Md))
                         }
                     }
 
                     QuoteBlock(
                         stringResource(R.string.red_emergency_note),
-                        accent = FortressPalette.Red,
+                        accent = LocalFortressColors.current.red,
                     )
                     Spacer(Modifier.height(DesignTokens.Space.Xl))
                 }
 
-                HorizontalDivider(color = FortressPalette.Line)
+                HorizontalDivider(color = LocalFortressColors.current.line)
                 Column(Modifier.padding(horizontal = 18.dp, vertical = DesignTokens.Space.Md)) {
                     if (!reachedBottom) {
                         Text(
                             stringResource(R.string.red_scroll_hint),
                             style = MaterialTheme.typography.bodySmall,
-                            color = FortressPalette.InkSoft,
+                            color = LocalFortressColors.current.inkSoft,
                             modifier = Modifier.fillMaxWidth(),
                             textAlign = TextAlign.Center,
                         )
@@ -235,8 +235,8 @@ fun RedAlertDialog(
                         enabled = reachedBottom,
                         modifier = Modifier.fillMaxWidth().height(48.dp),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = FortressPalette.Red,
-                            contentColor = FortressPalette.Surface,
+                            containerColor = LocalFortressColors.current.red,
+                            contentColor = LocalFortressColors.current.surface,
                         ),
                     ) {
                         Text(stringResource(R.string.red_ack), fontWeight = FontWeight.SemiBold)
@@ -264,26 +264,26 @@ fun TamperDialog(onDismiss: () -> Unit) {
         onDismissRequest = onDismiss,
         properties = DialogProperties(dismissOnClickOutside = false),
     ) {
-        Surface(shape = RoundedCornerShape(DesignTokens.Radius.Lg), color = FortressPalette.Surface) {
+        Surface(shape = RoundedCornerShape(DesignTokens.Radius.Lg), color = LocalFortressColors.current.surface) {
             Column(Modifier.padding(20.dp)) {
-                Text("⏱ 时间校验提醒", style = MaterialTheme.typography.titleMedium, color = FortressPalette.Ink)
+                Text("⏱ 时间校验提醒", style = MaterialTheme.typography.titleMedium, color = LocalFortressColors.current.ink)
                 Spacer(Modifier.height(10.dp))
                 Text(
                     stringResource(R.string.time_tamper_body),
                     style = MaterialTheme.typography.bodyMedium,
-                    color = FortressPalette.InkSoft,
+                    color = LocalFortressColors.current.inkSoft,
                 )
                 Spacer(Modifier.height(DesignTokens.Space.Sm))
                 Text(
                     "App 不会被锁定，你仍然可以打卡、记录训练、导出备份。只是关卡与周期计算会沿用历史最早的有效时间。",
                     style = MaterialTheme.typography.bodySmall,
-                    color = FortressPalette.InkSoft,
+                    color = LocalFortressColors.current.inkSoft,
                 )
                 Spacer(Modifier.height(DesignTokens.Space.Lg))
                 Button(
                     onClick = onDismiss,
                     modifier = Modifier.fillMaxWidth(),
-                    colors = ButtonDefaults.buttonColors(containerColor = FortressPalette.Accent),
+                    colors = ButtonDefaults.buttonColors(containerColor = LocalFortressColors.current.accent),
                 ) { Text(stringResource(R.string.time_tamper_ok)) }
             }
         }
@@ -313,7 +313,7 @@ fun EventDialog(
         Surface(
             modifier = Modifier.fillMaxWidth(0.94f),
             shape = RoundedCornerShape(DesignTokens.Radius.Lg),
-            color = FortressPalette.Surface,
+            color = LocalFortressColors.current.surface,
         ) {
             Column(Modifier.heightIn(max = 720.dp)) {
                 // 固定插图带高度：EventArt 内部是 fillMaxSize 的 Canvas，
@@ -321,16 +321,16 @@ fun EventDialog(
                 Box(Modifier.fillMaxWidth().height(132.dp)) {
                     EventArt(def.illustration, def.zone, Modifier.fillMaxSize())
                 }
-                HorizontalDivider(color = FortressPalette.Line)
+                HorizontalDivider(color = LocalFortressColors.current.line)
                 Column(
                     Modifier
                         .weight(1f, fill = false)
                         .verticalScroll(rememberScrollState())
                         .padding(18.dp)
                 ) {
-                    Text(def.title, style = MaterialTheme.typography.headlineSmall, color = FortressPalette.Ink)
+                    Text(def.title, style = MaterialTheme.typography.headlineSmall, color = LocalFortressColors.current.ink)
                     Spacer(Modifier.height(DesignTokens.Space.Sm))
-                    Text(def.description, style = MaterialTheme.typography.bodyLarge, color = FortressPalette.Ink)
+                    Text(def.description, style = MaterialTheme.typography.bodyLarge, color = LocalFortressColors.current.ink)
                     Spacer(Modifier.height(DesignTokens.Space.Md))
                     QuoteBlock(def.manualHint)
 
@@ -339,7 +339,7 @@ fun EventDialog(
                         Text(
                             "选一个。没有标准答案，只有不同的代价。",
                             style = MaterialTheme.typography.bodySmall,
-                            color = FortressPalette.InkSoft,
+                            color = LocalFortressColors.current.inkSoft,
                         )
                         Spacer(Modifier.height(DesignTokens.Space.Sm))
                         def.options.forEach { option ->
@@ -356,12 +356,12 @@ fun EventDialog(
                                 shape = RoundedCornerShape(DesignTokens.Radius.Sm),
                             ) {
                                 Column(Modifier.fillMaxWidth().padding(vertical = DesignTokens.Space.Xs)) {
-                                    Text(option.label, style = MaterialTheme.typography.bodyLarge, color = FortressPalette.Ink)
+                                    Text(option.label, style = MaterialTheme.typography.bodyLarge, color = LocalFortressColors.current.ink)
                                     if (desc.isNotEmpty()) {
                                         Text(
                                             "侵蚀：$desc",
                                             style = MaterialTheme.typography.bodySmall,
-                                            color = FortressPalette.InkSoft,
+                                            color = LocalFortressColors.current.inkSoft,
                                         )
                                     }
                                 }
@@ -371,10 +371,10 @@ fun EventDialog(
                         Text(
                             "你选择了：${chosenOption.label}",
                             style = MaterialTheme.typography.titleMedium,
-                            color = FortressPalette.Accent,
+                            color = LocalFortressColors.current.accent,
                         )
                         Spacer(Modifier.height(DesignTokens.Space.Sm))
-                        Text(chosenOption.resultText, style = MaterialTheme.typography.bodyLarge, color = FortressPalette.Ink)
+                        Text(chosenOption.resultText, style = MaterialTheme.typography.bodyLarge, color = LocalFortressColors.current.ink)
                         Spacer(Modifier.height(DesignTokens.Space.Lg))
                         Button(
                             onClick = {
@@ -382,7 +382,7 @@ fun EventDialog(
                                 onFinished()
                             },
                             modifier = Modifier.fillMaxWidth(),
-                            colors = ButtonDefaults.buttonColors(containerColor = FortressPalette.Accent),
+                            colors = ButtonDefaults.buttonColors(containerColor = LocalFortressColors.current.accent),
                         ) { Text("继续") }
                     }
                 }
@@ -402,11 +402,11 @@ fun ConfirmDialog(
     onDismiss: () -> Unit,
 ) {
     Dialog(onDismissRequest = onDismiss) {
-        Surface(shape = RoundedCornerShape(DesignTokens.Radius.Lg), color = FortressPalette.Surface) {
+        Surface(shape = RoundedCornerShape(DesignTokens.Radius.Lg), color = LocalFortressColors.current.surface) {
             Column(Modifier.padding(20.dp)) {
-                Text(title, style = MaterialTheme.typography.titleMedium, color = FortressPalette.Ink)
+                Text(title, style = MaterialTheme.typography.titleMedium, color = LocalFortressColors.current.ink)
                 Spacer(Modifier.height(10.dp))
-                Text(body, style = MaterialTheme.typography.bodyMedium, color = FortressPalette.InkSoft)
+                Text(body, style = MaterialTheme.typography.bodyMedium, color = LocalFortressColors.current.inkSoft)
                 Spacer(Modifier.height(18.dp))
                 Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth()) {
                     OutlinedButton(onClick = onDismiss) { Text(dismissText) }
@@ -414,7 +414,7 @@ fun ConfirmDialog(
                     Button(
                         onClick = onConfirm,
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = if (danger) FortressPalette.Red else FortressPalette.Accent,
+                            containerColor = if (danger) LocalFortressColors.current.red else LocalFortressColors.current.accent,
                         ),
                     ) { Text(confirmText) }
                 }
@@ -430,19 +430,20 @@ fun InfoDialog(
     body: String,
     actionText: String = "继续",
     onDismiss: () -> Unit,
-    accent: Color = FortressPalette.Accent,
+    accent: Color = Color.Unspecified,
 ) {
+    val resolvedAccent = if (accent == Color.Unspecified) LocalFortressColors.current.accent else accent
     Dialog(onDismissRequest = onDismiss) {
-        Surface(shape = RoundedCornerShape(DesignTokens.Radius.Lg), color = FortressPalette.Surface) {
+        Surface(shape = RoundedCornerShape(DesignTokens.Radius.Lg), color = LocalFortressColors.current.surface) {
             Column(Modifier.padding(22.dp)) {
-                Text(title, style = MaterialTheme.typography.headlineSmall, color = accent)
+                Text(title, style = MaterialTheme.typography.headlineSmall, color = resolvedAccent)
                 Spacer(Modifier.height(DesignTokens.Space.Md))
-                Text(body, style = MaterialTheme.typography.bodyLarge, color = FortressPalette.Ink)
+                Text(body, style = MaterialTheme.typography.bodyLarge, color = LocalFortressColors.current.ink)
                 Spacer(Modifier.height(18.dp))
                 Button(
                     onClick = onDismiss,
                     modifier = Modifier.fillMaxWidth(),
-                    colors = ButtonDefaults.buttonColors(containerColor = accent),
+                    colors = ButtonDefaults.buttonColors(containerColor = resolvedAccent),
                 ) { Text(actionText) }
             }
         }

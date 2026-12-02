@@ -50,9 +50,16 @@ function stoneSVG(size = 13) {
 }
 function fmtDate(iso) {
   if (!iso) return '—';
-  const d = new Date(iso.length <= 10 ? iso + 'T00:00:00' : iso);
-  if (Number.isNaN(d.getTime())) return iso;
-  return `${d.getFullYear()}/${String(d.getMonth() + 1).padStart(2, '0')}/${String(d.getDate()).padStart(2, '0')}`;
+  const s = String(iso);
+  // 服务器逻辑日期 YYYY-MM-DD：只做字符串格式化，不经过 new Date，避免浏览器时区漂移。
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) {
+    const [y, m, d] = s.split('-');
+    return `${y}/${m}/${d}`;
+  }
+  // created_at 是 ISO-8601 UTC：用 UTC getter 取值，与服务端口径一致。
+  const d = new Date(s);
+  if (Number.isNaN(d.getTime())) return s;
+  return `${d.getUTCFullYear()}/${String(d.getUTCMonth() + 1).padStart(2, '0')}/${String(d.getUTCDate()).padStart(2, '0')}`;
 }
 function apiBase() {
   if (State.base) return State.base;
@@ -78,8 +85,28 @@ function toast(msg, isErr = false) {
 function loading(on) { $('#loading').hidden = !on; }
 
 /* ---------------- API 客户端 ---------------- */
+const FRIENDLY_409 = {
+  stale_version: '存档已在别处更新，已为你刷新',
+  tasks_locked: '先读完就医提示，任务才会解锁',
+  level_locked: '这一关还没解锁',
+  duplicate: '今天已经记过这一项',
+  // 后端 game_engine.complete_task 实际抛出的码（game_engine.py:544）。
+  already_completed: '今天已经结算过了',
+  // 注意：后端没有 version_ahead 码。sync.py:104 与 routers/game.py:75 对
+  // 版本落后与超前统一返回 stale_version，上面已有对应陈述句，不新增猜测键名。
+};
 class ApiError extends Error {
-  constructor(status, detail) { super(typeof detail === 'string' ? detail : JSON.stringify(detail)); this.status = status; this.detail = detail; }
+  constructor(status, detail) {
+    const d = detail && typeof detail === 'object' ? detail : null;
+    const code = (d && d.error) || '';
+    const raw = (d && d.message) || (typeof detail === 'string' ? detail : '');
+    super(raw || code || `HTTP ${status}`);
+    this.status = status;
+    this.detail = detail;
+    this.errorCode = code;
+    // 保留原始 message（this.message）；friendlyMessage 只做陈述事实的中文提示。
+    this.friendlyMessage = FRIENDLY_409[code] || raw || `HTTP ${status}`;
+  }
 }
 let refreshPromise = null;
 
@@ -104,7 +131,12 @@ async function safeDetail(r) {
 }
 
 async function api(path, opts = {}, retried = false) {
-  const headers = { ...(opts.body instanceof FormData ? {} : { 'Content-Type': 'application/json' }), ...(opts.headers || {}) };
+  const method = String(opts.method || 'GET').toUpperCase();
+  const hasBody = opts.body != null && method !== 'GET' && method !== 'HEAD';
+  const headers = {
+    ...(hasBody && !(opts.body instanceof FormData) ? { 'Content-Type': 'application/json' } : {}),
+    ...(opts.headers || {}),
+  };
   if (State.access) headers.Authorization = 'Bearer ' + State.access;
   let res;
   try {
@@ -121,7 +153,9 @@ async function api(path, opts = {}, retried = false) {
   return res.json();
 }
 
+let signedOut = false;
 function setTokens(t) {
+  signedOut = false;
   State.access = t.access_token; State.refresh = t.refresh_token;
   localStorage.setItem('fl_access', State.access);
   localStorage.setItem('fl_refresh', State.refresh);
@@ -143,9 +177,23 @@ async function boot() {
   loading(true);
   try {
     await loadAll();
+    const box = $('#boot-error');
+    if (box) box.hidden = true;
   } catch (e) {
-    if (e.status === 401) { clearTokens(); showAuth(); }
-    else { showAuth(); toast(e.message || '加载失败', true); }
+    if (e.status === 401) {
+      clearTokens();
+      showAuth();
+    } else {
+      // 加载失败不是鉴权失效：保留已保存的令牌，停留主应用并显示可重试失败态。
+      $('#auth-screen').hidden = true;
+      $('#app').hidden = false;
+      const box = $('#boot-error');
+      if (box) {
+        box.hidden = false;
+        const msg = $('#boot-error-message');
+        if (msg) msg.textContent = e.friendlyMessage || e.message || '加载失败，请稍后重试。';
+      }
+    }
   } finally { loading(false); }
 }
 
@@ -212,7 +260,8 @@ function renderAll() {
   renderTasks(g);
   renderAdvice();
   renderLedger();
-  const undone = (g.tasks_today || []).filter(t => !t.done_today && !t.locked).length;
+  const basics = (g.tasks_today || []).filter(t => t.tier === 'BASELINE');
+  const undone = basics.filter(t => !t.done_today && !t.locked).length;
   $('#badge-tasks').textContent = undone;
   $('#badge-tasks').hidden = undone === 0;
 }
@@ -291,18 +340,42 @@ function renderScene(g) {
     </button>`;
   }).join('');
   const s = g.grove?.summary || {};
-  $('#scene-caption').textContent = `平均健康 ${s.average_health ?? '—'} · ${s.flourishing || 0} 棵繁茂 · ${s.withered || 0} 棵需照顾`;
+  if (!trees.length) $('#grove').innerHTML = '<p class="muted">森林数据还没有加载出来。刷新后再试。</p>';
+  $('#scene-caption').textContent = trees.length
+    ? `平均健康 ${s.average_health ?? '—'} · ${s.flourishing || 0} 棵繁茂 · ${s.withered || 0} 棵需照顾`
+    : '';
+}
+
+/** 解析 "tasks_locked: <reason>" 前缀，优先用 /game/state 的逻辑原因。 */
+function lockReasonText(t) {
+  const raw = String(t.lock_reason || '');
+  if (raw.startsWith('tasks_locked: ')) return raw.slice('tasks_locked: '.length) || '任务锁定';
+  if (raw === 'level_locked') return '关卡未解锁';
+  const stateReason = State.game && State.game.tasks_lock_reason;
+  if (State.game && State.game.tasks_locked && stateReason) return String(stateReason);
+  return '暂不可打卡';
 }
 
 function stateClass(st) { return 'state-' + (st || 'GREEN'); }
 function barClass(erosion) { return erosion >= 80 ? 'bad' : erosion >= 40 ? 'warn' : ''; }
 
 function renderZoneGrid(g) {
-  const trees = Object.fromEntries((g.grove?.trees || []).map(t => [t.zone, t]));
-  const zones = Object.fromEntries((g.zones || []).map(z => [z.zone, z]));
+  const treeList = g.grove && Array.isArray(g.grove.trees) ? g.grove.trees : [];
+  const zoneList = Array.isArray(g.zones) ? g.zones : [];
+  if (treeList.length === 0 || zoneList.length === 0) {
+    $('#zone-grid').innerHTML = '<p class="muted">分区数据还没有加载出来。刷新后再试。</p>';
+    return;
+  }
+  const trees = Object.fromEntries(treeList.map(t => [t.zone, t]));
+  const zones = Object.fromEntries(zoneList.map(z => [z.zone, z]));
   $('#zone-grid').innerHTML = ZONES.map(z => {
-    const t = trees[z.id] || { health: 100, erosion: 0, stage: 'seedling', streak_days: 0 };
-    const zs = zones[z.id] || { state: 'GREEN' };
+    const t = trees[z.id];
+    const zs = zones[z.id];
+    if (!t || !zs) {
+      return '<div class="zone-card" aria-disabled="true"><div class="zone-card-top">'
+        + `<span class="zone-name">${esc(z.name)}</span></div>`
+        + '<p class="muted small">这个分区的数据还没有加载出来。</p></div>';
+    }
     return `<button class="zone-card" data-zone="${z.id}" style="--zc:${z.color}">
       <div class="zone-card-top">
         <span class="zone-name"><i class="zone-dot" style="background:${z.color};display:inline-block;margin-right:6px;vertical-align:middle"></i>${z.name}</span>
@@ -318,7 +391,12 @@ function taskRow(t, compact = false) {
   const z = ZONE_MAP[t.zone] || { name: t.zone };
   const done = t.done_today;
   const effect = t.effect_if_done != null ? t.effect_if_done : Math.trunc((t.erosion_milli || 0) / 1000);
-  const effectText = effect < 0 ? `侵蚀 ${effect}` : effect > 0 ? `侵蚀 +${effect}` : '侵蚀 0';
+  const lockText = String(t.lock_reason || '');
+  const tasksLocked = lockText.startsWith('tasks_locked: ');
+  // 红灯期 effect_if_done = 0：陈述事实，不显示误导性的「侵蚀 0」。
+  const effectText = effect === 0 && tasksLocked
+    ? '这棵树现在需要照顾，打卡不会降低侵蚀'
+    : (effect < 0 ? `侵蚀 ${effect}` : effect > 0 ? `侵蚀 +${effect}` : '侵蚀 0');
   return `<div class="task-item ${done ? 'done' : ''}">
     ${done ? `<span class="done-check"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-11" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span>` : ''}
     <div class="t-main">
@@ -328,7 +406,7 @@ function taskRow(t, compact = false) {
         <span class="badge ${t.tier === 'ADVANCED' ? 'adv' : ''}">${t.tier === 'ADVANCED' ? '进阶' : '基石'}</span>
         <span>${effectText}</span>
         <span>${stoneSVG(13)} ${t.stones ?? 0}</span>
-        ${t.locked && !done ? `<span class="muted">· ${t.lock_reason === 'level_locked' ? '关卡未解锁' : '暂不可打卡'}</span>` : ''}
+        ${t.locked && !done ? `<span class="muted">· ${lockReasonText(t)}</span>` : ''}
       </div>
     </div>
     ${done ? '' : `<button class="task-btn" data-task="${esc(t.id)}" ${t.locked ? 'disabled' : ''}>完成</button>`}
@@ -336,13 +414,14 @@ function taskRow(t, compact = false) {
 }
 
 function renderTodayTasks(g) {
-  const list = (g.tasks_today || []).filter(t => !t.done_today);
-  const done = (g.tasks_today || []).filter(t => t.done_today).length;
-  const total = (g.tasks_today || []).length;
+  const basics = (g.tasks_today || []).filter(t => t.tier === 'BASELINE');
+  const list = basics.filter(t => !t.done_today);
+  const done = basics.filter(t => t.done_today).length;
+  const total = basics.length;
   $('#today-progress').textContent = `${done} / ${total} 已完成`;
   const box = $('#today-tasks');
   if (!list.length) {
-    box.innerHTML = `<div class="task-item"><div class="t-main"><div class="t-title">今天的基础任务都完成了</div><div class="t-meta"><span>去森林里坐一会儿吧</span></div></div></div>`;
+    box.innerHTML = '<div class="task-item"><div class="t-main"><div class="t-title">今天没有待办的基础任务</div><div class="t-meta"><span>去森林里坐一会儿吧</span></div></div></div>';
     return;
   }
   box.innerHTML = list.slice(0, 5).map(t => taskRow(t, true)).join('');
@@ -352,9 +431,12 @@ function renderTasks(g) {
   const banner = $('#tasks-lock-banner');
   if (g.tasks_locked) {
     banner.hidden = false;
-    banner.textContent = '有分区处于红灯：先读完就医提示、给树浇水，任务才会解锁。打卡不是解除红灯的方式。';
+    const reason = g.tasks_lock_reason || (State.game && State.game.tasks_lock_reason);
+    banner.textContent = reason
+      ? `任务暂时锁定：${reason}。打卡不是解除红灯的方式。`
+      : '有分区处于红灯：先读完就医提示、给树浇水，任务才会解锁。打卡不是解除红灯的方式。';
   } else banner.hidden = true;
-  $('#tasks-date').textContent = g.server_logical_date ? `服务器日期 ${fmtDate(g.server_logical_date)} · 每天 04:00 结算` : '';
+  $('#tasks-date').textContent = g.server_logical_date ? `服务器逻辑日期 ${fmtDate(g.server_logical_date)} · 每天 04:00 UTC 结算` : '';
   const byZone = {};
   for (const t of g.tasks_today || []) (byZone[t.zone] ||= []).push(t);
   const html = ZONES.filter(z => byZone[z.id]?.length).map(z => `
@@ -421,7 +503,10 @@ function ledgerLabel(type) {
 function renderLedger() {
   const l = State.ledger;
   const box = $('#ledger-list');
-  if (!l || !l.events?.length) { box.innerHTML = '<p class="muted">还没有记录。完成第一个任务后，这里会出现你的第一行。</p>'; return; }
+  if (!l || !l.events?.length) {
+    box.innerHTML = '<p class="muted">还没有记录。完成第一个任务后，这里会出现你的第一行。仅显示最近 50 条。</p>';
+    return;
+  }
   box.innerHTML = l.events.map(ev => {
     const d = ev.stones_delta || 0;
     const dtxt = d === 0 ? '—' : (d > 0 ? '+' + d : String(d));
@@ -430,7 +515,7 @@ function renderLedger() {
       <div class="ledger-icon">${ledgerIcon(ev.type)}</div>
       <div>
         <div class="ledger-title">${ledgerLabel(ev.type)}</div>
-        <div class="ledger-sub">${fmtDate(ev.logical_date || ev.created_at)} · ${new Date(ev.created_at).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })}</div>
+        <div class="ledger-sub">${fmtDate(ev.logical_date || ev.created_at)}</div>
       </div>
       <div class="ledger-delta ${cls}">${dtxt === '—' ? '' : stoneSVG(14) + ' ' + dtxt}</div>
     </div>`;
@@ -488,6 +573,22 @@ function bindStaticEvents() {
 
   $('#btn-refresh').addEventListener('click', () => doRefresh(true));
   $('#btn-settle').addEventListener('click', onSettle);
+  const retry = $('#boot-error-retry');
+  if (retry) retry.addEventListener('click', async () => {
+    const box = $('#boot-error');
+    if (box) box.hidden = true;
+    loading(true);
+    try {
+      await loadAll();
+    } catch (e) {
+      if (e.status === 401) { clearTokens(); showAuth(); }
+      else {
+        if (box) box.hidden = false;
+        const msg = $('#boot-error-message');
+        if (msg) msg.textContent = e.friendlyMessage || e.message || '加载失败，请稍后重试。';
+      }
+    } finally { loading(false); }
+  });
 
   // 事件委托：完成任务 / 打开树 / 建议反馈 / 通知开关
   document.addEventListener('click', async (e) => {
@@ -574,7 +675,6 @@ async function doRefresh(showToast) {
     else toast(e.message || '刷新失败', true);
   } finally {
     State.refreshing = false;
-    $('#refresh-spin')?.classList.remove('spin');
     $('#btn-refresh').classList.remove('spin');
   }
 }
@@ -592,7 +692,10 @@ async function completeTask(taskId, btn) {
     await loadSuggestions();
     if ($('#tree-dialog').open) openTree($('#tree-dialog-body').dataset.zone);
   } catch (e) {
-    if (e.status === 409) { toast('存档已在别处更新，已为你刷新', true); await doRefresh(false); }
+    if (e.status === 409) {
+      toast(e.friendlyMessage || '存档已在别处更新，已为你刷新', true);
+      await doRefresh(false);
+    }
     else toast(e.message || '完成失败', true);
     btn.disabled = false; btn.textContent = old;
   }
@@ -608,7 +711,7 @@ async function onSettle() {
     if (r.already_settled) toast('今天已经结算过了');
     else toast('今日已结算');
     await doRefresh(false);
-  } catch (e) { toast(e.message || '结算失败', true); }
+  } catch (e) { toast(e.friendlyMessage || e.message || '结算失败', true); }
   finally { loading(false); }
 }
 
@@ -677,6 +780,64 @@ function downloadJson(obj, name) {
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
 
+const SAVE_ZONE_IDS = ['sleep', 'strength', 'nutrition', 'surface', 'mind', 'posture'];
+const SAVE_REQUIRED = {
+  schemaVersion: 'number', saveId: 'string', createdAt: 'number', lastSavedAt: 'number',
+  profile: 'object', clock: 'object', zones: 'array', wallet: 'object', levels: 'object',
+};
+/** 按 game_save.py 的真实 schema 预校验；只陈述事实，不编造修复。 */
+function validateSaveShape(s) {
+  const problems = [];
+  if (!s || typeof s !== 'object' || Array.isArray(s)) return ['这个文件不是有效的存档对象'];
+  for (const [field, kind] of Object.entries(SAVE_REQUIRED)) {
+    const v = s[field];
+    if (v === undefined || v === null) { problems.push(`缺少存档字段 ${field}`); continue; }
+    if (kind === 'array') { if (!Array.isArray(v)) problems.push(`字段 ${field} 不是数组`); }
+    else if (kind === 'object') {
+      if (typeof v !== 'object' || Array.isArray(v)) problems.push(`字段 ${field} 不是对象`);
+    } else if (typeof v !== kind || (kind === 'number' && typeof v === 'boolean')) {
+      problems.push(`字段 ${field} 不是 ${kind}`);
+    }
+  }
+  if (Array.isArray(s.zones)) {
+    if (s.zones.length !== 6) problems.push('分区必须恰好 6 个');
+    const seen = new Set();
+    for (const z of s.zones) {
+      if (!z || typeof z !== 'object' || !SAVE_ZONE_IDS.includes(z.zoneId)) {
+        problems.push('存在未知的分区');
+        continue;
+      }
+      if (seen.has(z.zoneId)) problems.push(`分区 ${z.zoneId} 重复`);
+      seen.add(z.zoneId);
+      if (!Number.isInteger(z.erosion) || z.erosion < 0 || z.erosion > 100) {
+        problems.push(`分区 ${z.zoneId} 的侵蚀值必须是 0..100 的整数`);
+      }
+    }
+    for (const id of SAVE_ZONE_IDS) if (!seen.has(id)) problems.push(`缺少分区 ${id}`);
+  }
+  return problems;
+}
+/** 把后端 422 的 detail 翻译成中文陈述句，不吞原始信息。 */
+function friendlySaveError(detail) {
+  if (typeof detail === 'string') {
+    let s = detail;
+    s = s.replace('save is missing required GameSave field: ', '缺少存档字段 ');
+    s = s.replace(/save field (\w+) must be a (\w+)/, '存档字段 $1 不是 $2');
+    s = s.replace('save.zones must contain exactly 6 entries (one per zone)', '分区必须恰好 6 个');
+    s = s.replace(/save\.zones\[(\w+)\]\.erosion must be an integer in 0\.\.100/,
+                  '分区 $1 的侵蚀值必须是 0..100 的整数');
+    s = s.replace(/save\.zones entry has unknown zoneId: (.*)/, '存在未知的分区：$1');
+    s = s.replace(/save\.zones contains duplicate zoneId: (.*)/, '分区重复：$1');
+    s = s.replace(/save\.zones is missing zones: (.*)/, '缺少分区：$1');
+    s = s.replace('save must be a JSON object (GameSave)', '这个文件不是有效的存档对象');
+    return s;
+  }
+  if (detail && typeof detail === 'object' && Array.isArray(detail.errors)) {
+    return detail.errors.map(String).join('；');
+  }
+  return '这个文件不是有效的 FortressLife 存档';
+}
+
 async function onImportFile(e) {
   const file = e.target.files?.[0];
   e.target.value = '';
@@ -687,6 +848,11 @@ async function onImportFile(e) {
   // 兼容整体备份（含 save 字段）与纯存档
   if (save && save.save && typeof save.save === 'object') save = save.save;
   if (!save || typeof save !== 'object' || !save.schemaVersion) { toast('看起来不像 FortressLife 存档', true); return; }
+  const problems = validateSaveShape(save);
+  if (problems.length) {
+    toast('这个存档不是有效的 FortressLife 存档：' + problems.slice(0, 3).join('；'), true);
+    return;
+  }
 
   let version = 0;
   try {
@@ -706,12 +872,15 @@ async function onImportFile(e) {
     await loadAll();
     showView('forest');
   } catch (err) {
-    toast(typeof err.detail === 'object' && err.detail?.message ? err.detail.message : err.message, true);
+    toast(err.status === 422 ? friendlySaveError(err.detail) : (err.friendlyMessage || err.message), true);
   } finally { loading(false); }
 }
 
 /* ---------------- 账号 ---------------- */
 function logout(notify) {
+  // 幂等：401 刷新失败可能并发触发多次，避免重复清令牌/重复弹登录页。
+  if (signedOut) return;
+  signedOut = true;
   clearTokens(); State.user = null; State.game = null;
   if (notify) toast('已退出');
   showAuth();

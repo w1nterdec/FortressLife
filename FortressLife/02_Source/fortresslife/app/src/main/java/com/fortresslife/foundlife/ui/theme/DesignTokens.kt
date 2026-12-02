@@ -38,6 +38,12 @@ object DesignTokens {
         val Lg = 18.dp
         val Xl = 24.dp
 
+        // ---- v4.0 森林：Web .scene / .panel / .sheet / .modal 的圆角 ----
+        val Scene = 26.dp
+        val Panel = 20.dp
+        val Sheet = 26.dp
+        val Modal = 22.dp
+
         /** RoundedCornerShape 的百分比版本，用于胶囊与全圆进度条 */
         const val PillPercent = 50
     }
@@ -75,6 +81,11 @@ object DesignTokens {
         /** 分区竖条 */
         val ZoneBarHeight = 56.dp
         val ZoneBarWidth = 10.dp
+
+        // ---- v4.0 森林：Web --tabbar-h / .scene min-height ----
+        val TabBarHeight = 62.dp
+        val SceneMinHeight = 260.dp
+        val SceneMinHeightCompact = 230.dp
     }
 
     object Icon {
@@ -91,5 +102,9 @@ object DesignTokens {
         const val NormalMs = 250
         const val SlowMs = 400
         const val CelebrationMs = 900
+
+        // ---- v4.0 森林：树摇晃 8s / 云漂移 60s，时长只从这里取 ----
+        const val SwayMs = 8000
+        const val DriftMs = 60000
     }
 }

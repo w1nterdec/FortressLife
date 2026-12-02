@@ -21,6 +21,17 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 DEFAULT_JWT_SECRET = "dev-secret-change-me"
 DEFAULT_DATABASE_URL = "postgresql://fortress:fortress@postgres:5432/fortress"
 
+# Web frontend dev ports (零依赖静态页见 server/web/README.md). These are
+# publicly-known, loopback-only origins, safe to commit. In development the
+# API mounts CORS with this list when CORS_ORIGINS is empty, so a fresh clone
+# can open the web page on any dev port without extra setup. Production still
+# requires an explicit CORS_ORIGINS; ENVIRONMENT=production never falls back.
+DEFAULT_DEV_CORS_ORIGINS = [
+    f"{scheme}://{host}:{port}"
+    for port in (3000, 5173, 5500, 8080, 8081, 8090)
+    for scheme, host in (("http", "127.0.0.1"), ("http", "localhost"))
+]
+
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")

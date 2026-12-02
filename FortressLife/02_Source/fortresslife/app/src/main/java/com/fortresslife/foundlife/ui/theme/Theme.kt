@@ -70,10 +70,12 @@ fun FortressTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     content: @Composable () -> Unit,
 ) {
-    // B5：跟随系统深浅色；显式传参便于截图测试分别锁定两种主题。
-    // 卡片仍用暖纸色，深色下形成「暗桌上的纸卡」，不改 7 个屏幕的硬编码底色。
+    // v4.0：跟随系统深浅色；显式传参便于截图测试分别锁定两种主题。
+    // 两套森林色板与两套场景专用色一起注入，P0 页面只读 LocalFortressColors /
+    // LocalForestSceneColors，深色下不会出现固定浅色残留。
     CompositionLocalProvider(
         LocalFortressColors provides if (darkTheme) DarkFortressColors else LightFortressColors,
+        LocalForestSceneColors provides if (darkTheme) DarkForestScene else LightForestScene,
     ) {
         MaterialTheme(
             colorScheme = if (darkTheme) darkScheme else scheme,

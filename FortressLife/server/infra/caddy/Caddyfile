@@ -4,6 +4,10 @@
 # 生产：把 `:80` 换成 `{$FORTRESS_DOMAIN}`，同样两个 handle，Caddy 自动签发证书。
 :80 {
     handle /api/* {
+        # server/web/assets/app.js 的 apiBase() 在生产同源部署返回 "/api"。
+        # 这里去掉 /api 前缀再反代，使浏览器请求的 /api/game/state 落到
+        # FastAPI 的 /game/state（API 路由本身不带 /api 前缀）。
+        # 本地跨端口开发（8090 -> 8000）不经过 Caddy，直接请求 :8000/<path>。
         uri strip_prefix /api
         reverse_proxy api:8000
     }

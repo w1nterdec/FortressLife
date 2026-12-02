@@ -63,7 +63,7 @@ import com.fortresslife.foundlife.ui.components.FortressCard
 import com.fortresslife.foundlife.ui.components.TopBar
 import com.fortresslife.foundlife.ui.components.data.CheckCircle
 import com.fortresslife.foundlife.ui.theme.DesignTokens
-import com.fortresslife.foundlife.ui.theme.FortressPalette
+import com.fortresslife.foundlife.ui.theme.LocalFortressColors
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
@@ -112,7 +112,7 @@ fun CalendarScreen(
     val lastReport = save.reports.maxByOrNull { it.generatedAt }
     val reviewDue = lastReport == null || (save.clock.maxWallSeen - lastReport.generatedAt) > 30L * 24 * 3600 * 1000
 
-    Column(Modifier.fillMaxSize().background(FortressPalette.Paper)) {
+    Column(Modifier.fillMaxSize().background(LocalFortressColors.current.canvas)) {
         TopBar(
             title = "日历日志",
             subtitle = "训练轮换、关卡周期、事件与打卡都在这里",
@@ -131,16 +131,16 @@ fun CalendarScreen(
                 FortressCard(Modifier.fillMaxWidth()) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         IconButton(onClick = { monthEpoch -= 1 }) {
-                            Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, "上个月", tint = FortressPalette.Ink)
+                            Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, "上个月", tint = LocalFortressColors.current.ink)
                         }
                         Text(
                             "${month.year} 年 ${month.monthValue} 月",
                             modifier = Modifier.weight(1f),
                             style = MaterialTheme.typography.titleMedium,
-                            color = FortressPalette.Ink,
+                            color = LocalFortressColors.current.ink,
                         )
                         IconButton(onClick = { monthEpoch += 1 }) {
-                            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, "下个月", tint = FortressPalette.Ink)
+                            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, "下个月", tint = LocalFortressColors.current.ink)
                         }
                     }
                     Spacer(Modifier.height(6.dp))
@@ -150,7 +150,7 @@ fun CalendarScreen(
                                 it,
                                 modifier = Modifier.weight(1f),
                                 style = MaterialTheme.typography.bodySmall,
-                                color = FortressPalette.InkSoft,
+                                color = LocalFortressColors.current.inkSoft,
                                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                             )
                         }
@@ -170,10 +170,10 @@ fun CalendarScreen(
                     )
                     Spacer(Modifier.height(10.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Legend("●", "打卡", FortressPalette.Green)
-                        Legend("◆", "训练日", FortressPalette.Accent)
-                        Legend("▲", "事件", FortressPalette.Yellow)
-                        Legend("▨", "忙碌期", FortressPalette.Red)
+                        Legend("●", "打卡", LocalFortressColors.current.green)
+                        Legend("◆", "训练日", LocalFortressColors.current.accent)
+                        Legend("▲", "事件", LocalFortressColors.current.yellow)
+                        Legend("▨", "忙碌期", LocalFortressColors.current.red)
                     }
                 }
             }
@@ -183,15 +183,15 @@ fun CalendarScreen(
                     FortressCard(Modifier.fillMaxWidth(), onClick = onOpenReview) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
-                                Text("月度堡垒检修到期", style = MaterialTheme.typography.titleMedium, color = FortressPalette.Ink)
+                                Text("月度堡垒检修到期", style = MaterialTheme.typography.titleMedium, color = LocalFortressColors.current.ink)
                                 Text(
                                     if (lastReport == null) "还没有做过一次检修。大约 5 分钟。"
                                     else "距上次检修已超过 30 天。",
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = FortressPalette.InkSoft,
+                                    color = LocalFortressColors.current.inkSoft,
                                 )
                             }
-                            Text("去检修 ›", color = FortressPalette.Accent, style = MaterialTheme.typography.bodyMedium)
+                            Text("去检修 ›", color = LocalFortressColors.current.accent, style = MaterialTheme.typography.bodyMedium)
                         }
                     }
                 }
@@ -212,17 +212,17 @@ fun CalendarScreen(
             if (save.emergency.periods.isNotEmpty()) {
                 item {
                     Column {
-                        Text("已标记的忙碌期", style = MaterialTheme.typography.titleMedium, color = FortressPalette.Ink)
+                        Text("已标记的忙碌期", style = MaterialTheme.typography.titleMedium, color = LocalFortressColors.current.ink)
                         Spacer(Modifier.height(6.dp))
                         save.emergency.periods.forEach { p ->
                             FortressCard(Modifier.fillMaxWidth().padding(vertical = DesignTokens.Space.Xs)) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Column(Modifier.weight(1f)) {
-                                        Text(p.label, style = MaterialTheme.typography.bodyLarge, color = FortressPalette.Ink)
+                                        Text(p.label, style = MaterialTheme.typography.bodyLarge, color = LocalFortressColors.current.ink)
                                         Text(
                                             "${p.startDate} → ${p.endDate} · 已自动启用应急模式",
                                             style = MaterialTheme.typography.bodySmall,
-                                            color = FortressPalette.InkSoft,
+                                            color = LocalFortressColors.current.inkSoft,
                                         )
                                     }
                                     TextButton(onClick = { onRemovePeriod(p.id) }) { Text("删除") }
@@ -252,7 +252,7 @@ fun CalendarScreen(
                             OutlinedButton(
                                 onClick = { days = d },
                                 colors = ButtonDefaults.outlinedButtonColors(
-                                    containerColor = if (days == d) FortressPalette.GreenSoft else Color.Transparent,
+                                    containerColor = if (days == d) LocalFortressColors.current.greenSoft else Color.Transparent,
                                 ),
                             ) { Text("$d 天") }
                         }
@@ -322,13 +322,13 @@ private fun MonthGrid(
                             .clip(RoundedCornerShape(DesignTokens.Radius.Sm))
                             .background(
                                 when {
-                                    isSelected -> FortressPalette.GreenSoft
-                                    isEmergency -> FortressPalette.RedSoft.copy(alpha = 0.5f)
+                                    isSelected -> LocalFortressColors.current.greenSoft
+                                    isEmergency -> LocalFortressColors.current.redSoft.copy(alpha = 0.5f)
                                     else -> Color.Transparent
                                 }
                             )
                             .then(
-                                if (isLevel) Modifier.border(1.dp, FortressPalette.Line, RoundedCornerShape(DesignTokens.Radius.Sm))
+                                if (isLevel) Modifier.border(1.dp, LocalFortressColors.current.line, RoundedCornerShape(DesignTokens.Radius.Sm))
                                 else Modifier
                             )
                             .clickable(
@@ -360,20 +360,20 @@ private fun MonthGrid(
                                 Text(
                                     "$dayNum",
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = if (date == today) FortressPalette.Red else FortressPalette.Ink,
+                                    color = if (date == today) LocalFortressColors.current.red else LocalFortressColors.current.ink,
                                     fontWeight = if (date == today) FontWeight.Bold else FontWeight.Normal,
                                 )
                                 Row {
-                                    if (hasRecord) Text("●", color = FortressPalette.GreenInk, style = MaterialTheme.typography.bodySmall)
+                                    if (hasRecord) Text("●", color = LocalFortressColors.current.greenInk, style = MaterialTheme.typography.bodySmall)
                                     // 补记用空心圈区分：记录是真的，但不是当天记的
-                                    if (backfilled > 0) Text("◌", color = FortressPalette.InkSoft, style = MaterialTheme.typography.bodySmall)
-                                    if (hasEvent) Text("▲", color = FortressPalette.YellowInk, style = MaterialTheme.typography.bodySmall)
+                                    if (backfilled > 0) Text("◌", color = LocalFortressColors.current.inkSoft, style = MaterialTheme.typography.bodySmall)
+                                    if (hasEvent) Text("▲", color = LocalFortressColors.current.yellowInk, style = MaterialTheme.typography.bodySmall)
                                 }
                                 if (training != null) {
                                     Text(
                                         training,
                                         style = MaterialTheme.typography.bodySmall,
-                                        color = FortressPalette.Accent,
+                                        color = LocalFortressColors.current.accent,
                                         fontSize = 10.sp,
                                     )
                                 }
@@ -391,7 +391,7 @@ private fun Legend(symbol: String, label: String, color: Color) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(symbol, color = color, style = MaterialTheme.typography.bodySmall)
         Spacer(Modifier.width(3.dp))
-        Text(label, style = MaterialTheme.typography.bodySmall, color = FortressPalette.InkSoft)
+        Text(label, style = MaterialTheme.typography.bodySmall, color = LocalFortressColors.current.inkSoft)
     }
 }
 
@@ -430,14 +430,14 @@ private fun DayDetail(
             Text(
                 date.format(DateTimeFormatter.ofPattern("M 月 d 日")) + " 的记录",
                 style = MaterialTheme.typography.titleMedium,
-                color = FortressPalette.Ink,
+                color = LocalFortressColors.current.ink,
                 modifier = Modifier.weight(1f),
             )
             if (!isToday) {
                 Text(
                     if (date > today) "未来" else "可补记",
                     style = MaterialTheme.typography.bodySmall,
-                    color = FortressPalette.InkSoft,
+                    color = LocalFortressColors.current.inkSoft,
                 )
             }
         }
@@ -445,27 +445,27 @@ private fun DayDetail(
 
         if (record != null) {
             Row {
-                Text("基础防守 ${record.baselineDone}/${record.baselineRequired}", style = MaterialTheme.typography.bodyMedium, color = FortressPalette.Ink)
+                Text("基础防守 ${record.baselineDone}/${record.baselineRequired}", style = MaterialTheme.typography.bodyMedium, color = LocalFortressColors.current.ink)
                 Spacer(Modifier.weight(1f))
-                Text("◆ ${record.stonesEarned}", style = MaterialTheme.typography.bodyMedium, color = FortressPalette.StoneInk)
+                Text("◆ ${record.stonesEarned}", style = MaterialTheme.typography.bodyMedium, color = LocalFortressColors.current.stoneInk)
             }
             if (record.advancedDone > 0 || record.customDone > 0) {
                 Text(
                     "进阶 ${record.advancedDone} 项 · 自建 ${record.customDone} 项" +
                         if (record.backfilledCount > 0) " · 补记 ${record.backfilledCount} 项" else "",
                     style = MaterialTheme.typography.bodySmall,
-                    color = FortressPalette.InkSoft,
+                    color = LocalFortressColors.current.inkSoft,
                 )
             }
             if (record.energyScore != null) {
-                Text("精力 ${record.energyScore}/5 · 压力 ${record.stressScore ?: "-"}/5", style = MaterialTheme.typography.bodySmall, color = FortressPalette.InkSoft)
+                Text("精力 ${record.energyScore}/5 · 压力 ${record.stressScore ?: "-"}/5", style = MaterialTheme.typography.bodySmall, color = LocalFortressColors.current.inkSoft)
             }
             Spacer(Modifier.height(6.dp))
         } else {
             Text(
                 if (isToday) "今天还没有记录。" else "这天没有记录。",
                 style = MaterialTheme.typography.bodyMedium,
-                color = FortressPalette.InkSoft,
+                color = LocalFortressColors.current.inkSoft,
             )
             Spacer(Modifier.height(DesignTokens.Space.Sm))
         }
@@ -474,14 +474,14 @@ private fun DayDetail(
             Text(
                 "未来的日子不能提前记。",
                 style = MaterialTheme.typography.bodySmall,
-                color = FortressPalette.InkSoft,
+                color = LocalFortressColors.current.inkSoft,
             )
         } else {
             if (!editable) {
                 Text(
                     "只支持补记最近 ${Balance.BACKFILL_MAX_DAYS} 天。",
                     style = MaterialTheme.typography.bodySmall,
-                    color = FortressPalette.InkSoft,
+                    color = LocalFortressColors.current.inkSoft,
                 )
             }
             tasks.take(14).forEach { task: TaskDef ->
@@ -509,21 +509,21 @@ private fun DayDetail(
                         Text(
                             if (checked) "✓" else "·",
                             style = MaterialTheme.typography.bodyMedium,
-                            color = if (checked) FortressPalette.GreenInk else FortressPalette.InkSoft,
+                            color = if (checked) LocalFortressColors.current.greenInk else LocalFortressColors.current.inkSoft,
                             modifier = Modifier.width(32.dp),
                         )
                     }
                     Text(
                         task.title,
                         style = MaterialTheme.typography.bodyMedium,
-                        color = if (checked) FortressPalette.InkSoft else FortressPalette.Ink,
+                        color = if (checked) LocalFortressColors.current.inkSoft else LocalFortressColors.current.ink,
                         modifier = Modifier.weight(1f),
                     )
                     if (item?.backfilled == true) {
                         Text(
                             "补记",
                             style = MaterialTheme.typography.bodySmall,
-                            color = FortressPalette.InkSoft,
+                            color = LocalFortressColors.current.inkSoft,
                         )
                     }
                 }
@@ -532,11 +532,11 @@ private fun DayDetail(
 
         if (events.isNotEmpty()) {
             Spacer(Modifier.height(DesignTokens.Space.Sm))
-            Text("事件", style = MaterialTheme.typography.titleMedium, color = FortressPalette.Ink)
+            Text("事件", style = MaterialTheme.typography.titleMedium, color = LocalFortressColors.current.ink)
             events.forEach {
                 val def = bundle.event(it.templateId)
                 val pick = def?.options?.firstOrNull { o -> o.id == it.chosenOptionId }?.label ?: it.chosenOptionId
-                Text("· ${def?.title ?: it.templateId} → $pick", style = MaterialTheme.typography.bodySmall, color = FortressPalette.InkSoft)
+                Text("· ${def?.title ?: it.templateId} → $pick", style = MaterialTheme.typography.bodySmall, color = LocalFortressColors.current.inkSoft)
             }
         }
     }
