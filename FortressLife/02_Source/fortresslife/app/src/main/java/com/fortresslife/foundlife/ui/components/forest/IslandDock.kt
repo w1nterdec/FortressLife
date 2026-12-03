@@ -3,6 +3,8 @@ package com.fortresslife.foundlife.ui.components.forest
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,11 +24,14 @@ import androidx.compose.material.icons.outlined.WaterDrop
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -40,6 +45,9 @@ import androidx.compose.ui.unit.sp
 import com.fortresslife.foundlife.ui.theme.DesignTokens
 import com.fortresslife.foundlife.ui.theme.FortressType
 import com.fortresslife.foundlife.ui.theme.LocalFortressColors
+
+/** 「我的」页及其三个子入口（记录/堡垒/知识）的选中归属路由组。 */
+private val meGroupRoutes = setOf("me", "records", "fortress", "knowledge")
 
 /**
  * 奶油岛屿「岛屿坞」导航（v5.0 P1）。
@@ -93,7 +101,13 @@ fun IslandDock(
                 onSelect("home")
             }
             Spacer(Modifier.weight(1f))
-            DockItem(Icons.Outlined.Person, "我的", currentRoute == "me", Modifier.weight(1f)) {
+            // 记录/堡垒/知识从「我的」进入，在这三页让「我的」保持选中，导航感知连贯
+            DockItem(
+                Icons.Outlined.Person,
+                "我的",
+                currentRoute in meGroupRoutes,
+                Modifier.weight(1f),
+            ) {
                 onSelect("me")
             }
         }
@@ -133,12 +147,24 @@ private fun DockItem(
 ) {
     val c = LocalFortressColors.current
     val pill = RoundedCornerShape(DesignTokens.Radius.PillPercent)
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
     Column(
         modifier
             .heightIn(min = DesignTokens.Touch.Comfortable)
+            .graphicsLayer {
+                val s = if (pressed) 0.97f else 1f
+                scaleX = s
+                scaleY = s
+            }
             .clip(pill)
             .background(if (selected) c.ink else c.surface.copy(alpha = 0f))
-            .clickable(role = Role.Tab, onClickLabel = label) { onClick() }
+            .clickable(
+                interactionSource = interaction,
+                indication = null,
+                role = Role.Tab,
+                onClickLabel = label,
+            ) { onClick() }
             .semantics(mergeDescendants = true) {
                 this.selected = selected
                 this.role = Role.Tab
@@ -158,7 +184,8 @@ private fun DockItem(
         Text(
             label,
             style = FortressType.NavLabel.copy(fontSize = 10.sp, fontWeight = FontWeight.Bold),
-            color = if (selected) c.canvas else c.muted,
+            // 未选中标签是文字而非装饰，faint（muted）在坞底上仅 ~3.7:1，用 inkSoft 达标
+            color = if (selected) c.canvas else c.inkSoft,
         )
     }
 }

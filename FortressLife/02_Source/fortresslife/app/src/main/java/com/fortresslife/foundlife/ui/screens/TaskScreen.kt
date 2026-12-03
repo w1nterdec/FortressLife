@@ -27,7 +27,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -825,7 +824,7 @@ fun ZoneDetailScreen(
                     }
                     Spacer(Modifier.height(DesignTokens.Space.Sm))
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("当前状态", style = MaterialTheme.typography.titleMedium, color = LocalFortressColors.current.ink, modifier = Modifier.weight(1f))
+                        Text("当前状态", style = FortressType.TitleS, color = LocalFortressColors.current.ink, modifier = Modifier.weight(1f))
                         StatePill(zone.state)
                     }
                     Spacer(Modifier.height(10.dp))
@@ -839,12 +838,12 @@ fun ZoneDetailScreen(
                 val zoneTasks = save.dailyRecords.firstOrNull { it.logicalDate == today.toString() }
                     ?.items?.filter { it.zone == zoneId }.orEmpty()
                 FortressCard(Modifier.fillMaxWidth()) {
-                    Text("任务列表", style = MaterialTheme.typography.titleMedium, color = LocalFortressColors.current.ink)
+                    Text("任务列表", style = FortressType.TitleS, color = LocalFortressColors.current.ink)
                     Spacer(Modifier.height(DesignTokens.Space.Sm))
                     if (zoneTasks.isEmpty()) {
                         Text(
                             "今天没有这个分区的任务。",
-                            style = MaterialTheme.typography.bodySmall,
+                            style = FortressType.Micro,
                             color = LocalFortressColors.current.inkSoft,
                         )
                     } else {
@@ -855,7 +854,7 @@ fun ZoneDetailScreen(
                             ) {
                                 Text(
                                     bundle.task(zoneTask.taskId)?.title ?: zoneTask.taskId,
-                                    style = MaterialTheme.typography.bodyMedium,
+                                    style = FortressType.BodyM,
                                     color = LocalFortressColors.current.ink,
                                     modifier = Modifier.weight(1f),
                                 )
@@ -873,24 +872,24 @@ fun ZoneDetailScreen(
             if (red) {
                 item {
                     FortressCard(Modifier.fillMaxWidth()) {
-                        Text("红灯处理流程", style = MaterialTheme.typography.titleMedium, color = LocalFortressColors.current.red)
+                        Text("红灯处理流程", style = FortressType.TitleS, color = LocalFortressColors.current.red)
                         Spacer(Modifier.height(6.dp))
                         Text(
                             "① 阅读就医指引并确认（解锁操作）\n② 现实中去就医，回到这里点「我已就医」\n③ 满 72 小时后，按医嘱执行 7 天，红灯才会解除",
-                            style = MaterialTheme.typography.bodyMedium,
+                            style = FortressType.BodyM,
                             color = LocalFortressColors.current.ink,
                         )
                         Spacer(Modifier.height(10.dp))
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(
                                 "已确认阅读：${if (zone.redAckAt != null) "是" else "否"}",
-                                style = MaterialTheme.typography.bodySmall,
+                                style = FortressType.Micro,
                                 color = LocalFortressColors.current.inkSoft,
                                 modifier = Modifier.weight(1f),
                             )
                             Text(
                                 "已就医：${if (zone.medicalConfirmedAt != null) "是" else "否"}",
-                                style = MaterialTheme.typography.bodySmall,
+                                style = FortressType.Micro,
                                 color = LocalFortressColors.current.inkSoft,
                             )
                         }
@@ -918,7 +917,7 @@ fun ZoneDetailScreen(
                             Spacer(Modifier.height(6.dp))
                             Text(
                                 "解除条件：距触发满 72 小时 + 已就医。解除后侵蚀降到 79，不会清零。",
-                                style = MaterialTheme.typography.bodySmall,
+                                style = FortressType.Micro,
                                 color = LocalFortressColors.current.inkSoft,
                             )
                         }
@@ -928,7 +927,7 @@ fun ZoneDetailScreen(
 
             item {
                 FortressCard(Modifier.fillMaxWidth()) {
-                    Text("数据", style = MaterialTheme.typography.titleMedium, color = LocalFortressColors.current.ink)
+                    Text("数据", style = FortressType.TitleS, color = LocalFortressColors.current.ink)
                     Spacer(Modifier.height(DesignTokens.Space.Sm))
                     com.fortresslife.foundlife.ui.components.KeyValueRow("侵蚀度", "${zone.erosion} / 100")
                     com.fortresslife.foundlife.ui.components.KeyValueRow("状态", zone.state.name.let { when (it) { "GREEN" -> "绿灯"; "YELLOW" -> "黄灯"; "RED" -> "红灯"; else -> it } })
@@ -939,17 +938,17 @@ fun ZoneDetailScreen(
 
             item {
                 FortressCard(Modifier.fillMaxWidth()) {
-                    Text("对应知识库", style = MaterialTheme.typography.titleMedium, color = LocalFortressColors.current.ink)
+                    Text("对应知识库", style = FortressType.TitleS, color = LocalFortressColors.current.ink)
                     Spacer(Modifier.height(DesignTokens.Space.Sm))
                     if (knowledge.isEmpty()) {
-                        Text("暂无对应条目。", style = MaterialTheme.typography.bodySmall, color = LocalFortressColors.current.inkSoft)
+                        Text("暂无对应条目。", style = FortressType.Micro, color = LocalFortressColors.current.inkSoft)
                     } else {
                         knowledge.forEach { entry ->
                             // v2.0 P2：v1.0 的 onOpenKnowledge 形参声明了却零调用，
                             // 条目只是纯 Text，点不进手册。现在接回 NavHost 的跳转。
                             Text(
                                 "· ${entry.title}",
-                                style = MaterialTheme.typography.bodyMedium,
+                                style = FortressType.BodyM,
                                 color = LocalFortressColors.current.accent,
                                 modifier = Modifier
                                     .fillMaxWidth()

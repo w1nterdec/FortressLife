@@ -251,13 +251,6 @@ private fun StepButton(
     }
 }
 
-private val ZoneState.symbol: String
-    get() = when (this) {
-        ZoneState.GREEN -> "●"
-        ZoneState.YELLOW -> "▲"
-        ZoneState.RED -> "■"
-    }
-
 @Composable
 fun DataSectionLabel(
     text: String,

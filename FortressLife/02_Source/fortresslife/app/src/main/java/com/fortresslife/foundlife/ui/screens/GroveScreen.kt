@@ -98,10 +98,10 @@ fun GroveScreen(
                 stage = tree.stage,
                 streakDays = tree.streakDays,
                 onClick = { onZoneClick(tree.zone) },
-                modifier = Modifier.padding(
-                    horizontal = DesignTokens.Space.Screen,
-                    vertical = DesignTokens.Space.Xs,
-                ),
+                modifier = Modifier
+                    .padding(horizontal = DesignTokens.Space.Screen)
+                    // 只垫顶部：相邻卡片间隔恰为 12dp（卡片间 gap 12）
+                    .padding(top = DesignTokens.Space.Md),
             )
         }
         item {
@@ -171,7 +171,7 @@ private fun GroveSummaryRow(summary: GroveSummary) {
         Modifier
             .fillMaxWidth()
             .padding(horizontal = DesignTokens.Space.Screen),
-        horizontalArrangement = Arrangement.spacedBy(DesignTokens.Space.Sm),
+        horizontalArrangement = Arrangement.spacedBy(DesignTokens.Space.Md),
     ) {
         GroveMetric("平均健康", summary.averageHealth.toString(), Modifier.weight(1f))
         GroveMetric("繁茂", summary.flourishing.toString(), Modifier.weight(1f))

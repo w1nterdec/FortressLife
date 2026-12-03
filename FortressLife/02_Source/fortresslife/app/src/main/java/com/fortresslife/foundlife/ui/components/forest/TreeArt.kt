@@ -133,7 +133,29 @@ fun TreeArt(
             ZoneId.POSTURE -> drawEllipseTree(w, h, cx, zoneColors, alpha)
             null -> drawLegacyTree(w, h, cx, scene.canopy1, scene.canopy2, scene.canopy3, scene.trunkBottom, scene.sunEdge, alpha, stage)
         }
+
+        // 繁茂奖励感：按分区加三点点缀色（zone=null 的旧云树自带 sunEdge 点，不重复加）
+        if (zone != null && stage == GroveStage.FLOURISHING) {
+            drawFlourish(zone, w, h, cx, zoneColors)
+        }
     }
+}
+
+/** 繁茂态三点点缀：各分区用自己的点缀色（月/白/果/花点/星/白）。 */
+private fun DrawScope.drawFlourish(zone: ZoneId, w: Float, h: Float, cx: Float, z: ZoneTreeColors) {
+    val tint = when (zone) {
+        ZoneId.SLEEP -> z.moon
+        ZoneId.STRENGTH -> Color.White
+        ZoneId.NUTRITION -> z.fruit
+        ZoneId.SURFACE -> z.flowerDot
+        ZoneId.MIND -> z.star
+        ZoneId.POSTURE -> Color.White
+    }
+    listOf(
+        Offset(cx - w * 0.12f, h * 0.30f),
+        Offset(cx + w * 0.13f, h * 0.36f),
+        Offset(cx + w * 0.02f, h * 0.24f),
+    ).forEach { pos -> drawCircle(tint, w * 0.014f, pos) }
 }
 
 /** 睡眠 · 垂枝柳：弯曲树干 + 两条侧枝 + 双色云冠 + 三条下垂枝条 + 右上一弯月。 */

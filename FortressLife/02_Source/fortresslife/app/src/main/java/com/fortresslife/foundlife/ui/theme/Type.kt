@@ -80,9 +80,10 @@ object FortressType {
         lineHeight = 21.sp,
     )
 
+    // 子集只有 Normal/Medium/Bold 三个字重文件，SemiBold 会静默回落，用 Bold
     val TitleS = TextStyle(
         fontFamily = Sans,
-        fontWeight = FontWeight.SemiBold,
+        fontWeight = FontWeight.Bold,
         fontSize = 16.sp,
         lineHeight = 22.sp,
     )

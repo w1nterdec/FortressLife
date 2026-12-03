@@ -94,9 +94,16 @@ fun ForestSecondaryButton(
 ) {
     val c = LocalFortressColors.current
     val shape = RoundedCornerShape(DesignTokens.Radius.PillPercent)
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
     Box(
         modifier
             .height(54.dp)
+            .graphicsLayer {
+                val s = if (pressed) 0.98f else 1f
+                scaleX = s
+                scaleY = s
+            }
             .shadow(
                 elevation = 8.dp,
                 shape = shape,
@@ -106,7 +113,13 @@ fun ForestSecondaryButton(
             .clip(shape)
             .background(c.surface)
             .border(DesignTokens.Layout.Divider, c.line, shape)
-            .clickable(enabled = enabled, role = Role.Button, onClickLabel = text) { onClick() },
+            .clickable(
+                interactionSource = interaction,
+                indication = null,
+                enabled = enabled,
+                role = Role.Button,
+                onClickLabel = text,
+            ) { onClick() },
         contentAlignment = Alignment.Center,
     ) {
         Text(
@@ -126,10 +139,23 @@ fun ForestGhostButton(
     enabled: Boolean = true,
 ) {
     val c = LocalFortressColors.current
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
     Box(
         modifier
             .heightIn(min = DesignTokens.Touch.Min)
-            .clickable(enabled = enabled, role = Role.Button, onClickLabel = text) { onClick() }
+            .graphicsLayer {
+                val s = if (pressed) 0.98f else 1f
+                scaleX = s
+                scaleY = s
+            }
+            .clickable(
+                interactionSource = interaction,
+                indication = null,
+                enabled = enabled,
+                role = Role.Button,
+                onClickLabel = text,
+            ) { onClick() }
             .padding(horizontal = 14.dp),
         contentAlignment = Alignment.Center,
     ) {
@@ -151,13 +177,25 @@ fun OptionChip(
 ) {
     val c = LocalFortressColors.current
     val shape = RoundedCornerShape(DesignTokens.Radius.PillPercent)
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
     Box(
         modifier
             .height(40.dp)
+            .graphicsLayer {
+                val s = if (pressed) 0.98f else 1f
+                scaleX = s
+                scaleY = s
+            }
             .clip(shape)
             .background(if (selected) c.chipSelectedBg else c.surface)
             .border(DesignTokens.Layout.Divider, c.line, shape)
-            .clickable(role = Role.Button, onClickLabel = text) { onClick() }
+            .clickable(
+                interactionSource = interaction,
+                indication = null,
+                role = Role.Button,
+                onClickLabel = text,
+            ) { onClick() }
             .padding(horizontal = DesignTokens.Space.Lg),
         contentAlignment = Alignment.Center,
     ) {
