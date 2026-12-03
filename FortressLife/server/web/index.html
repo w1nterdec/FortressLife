@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#eaf3ec">
+  <title>筑基人生 · 森林</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='22' r='8' fill='%231f7d54'/%3E%3Ccircle cx='22' cy='30' r='8' fill='%232f9e6e'/%3E%3Ccircle cx='42' cy='30' r='8' fill='%234fbf8a'/%3E%3Ccircle cx='25' cy='41' r='7' fill='%232f9e6e'/%3E%3Ccircle cx='34' cy='43' r='7' fill='%231f7d54'/%3E%3Ccircle cx='43' cy='41' r='7' fill='%234fbf8a'/%3E%3Crect x='30' y='45' width='4' height='13' rx='2' fill='%237a5a3a'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./assets/style.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">跳到主要内容</a>
+
+  <!-- 登录 / 注册 -->
+  <section id="auth-screen" class="auth-screen" hidden>
+    <div class="auth-art" aria-hidden="true">
+      <div class="auth-sky"></div>
+      <div class="auth-hill hill-a"></div>
+      <div class="auth-hill hill-b"></div>
+      <svg viewBox="0 0 200 260" class="auth-tree" aria-hidden="true">
+        <rect x="94" y="170" width="12" height="70" rx="6" fill="#7a5a3a"/>
+        <circle cx="100" cy="120" r="52" fill="#2f9e6e" opacity=".92"/>
+        <circle cx="70" cy="140" r="34" fill="#38a878" opacity=".9"/>
+        <circle cx="130" cy="142" r="32" fill="#27905f" opacity=".9"/>
+        <circle cx="100" cy="96" r="38" fill="#43b183" opacity=".95"/>
+        <circle cx="82" cy="106" r="3" fill="#ffe9a8"/>
+        <circle cx="118" cy="126" r="3" fill="#ffe9a8"/>
+        <circle cx="106" cy="88" r="2.5" fill="#fff2c4"/>
+      </svg>
+    </div>
+    <div class="auth-card">
+      <div class="brand">
+        <svg viewBox="0 0 64 64" class="brand-mark" aria-hidden="true"><path d="M32 4l15 23h-9l13 21H13l13-21h-9z" fill="currentColor"/><rect x="29" y="46" width="6" height="14" rx="3" fill="#7a5a3a"/></svg>
+        <div>
+          <h1>筑基人生</h1>
+          <p class="brand-sub">你的六棵树，慢慢长</p>
+        </div>
+      </div>
+
+      <div class="seg" role="tablist" aria-label="登录或注册">
+        <button class="seg-btn is-on" role="tab" aria-selected="true" data-auth-tab="login">登录</button>
+        <button class="seg-btn" role="tab" aria-selected="false" data-auth-tab="register">注册</button>
+      </div>
+
+      <form id="auth-form" novalidate>
+        <label class="field">
+          <span>邮箱</span>
+          <input id="auth-email" type="email" autocomplete="email" required placeholder="you@example.com">
+        </label>
+        <label class="field" id="nickname-field" hidden>
+          <span>昵称（可选）</span>
+          <input id="auth-nickname" type="text" autocomplete="nickname" maxlength="100" placeholder="怎么称呼你">
+        </label>
+        <label class="field">
+          <span>密码</span>
+          <input id="auth-password" type="password" autocomplete="current-password" required minlength="8" placeholder="至少 8 位">
+        </label>
+        <p class="form-error" id="auth-error" role="alert"></p>
+        <button class="btn btn-primary btn-block" id="auth-submit" type="submit">进入森林</button>
+      </form>
+      <p class="fineprint">数据只存在你自己的服务器上。没有广告、没有排行榜、不评判你。</p>
+    </div>
+  </section>
+
+  <!-- 主应用 -->
+  <div id="app" hidden>
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="topbar-brand">
+          <svg viewBox="0 0 64 64" class="brand-mark small" aria-hidden="true"><path d="M32 4l15 23h-9l13 21H13l13-21h-9z" fill="currentColor"/><rect x="29" y="46" width="6" height="14" rx="3" fill="#7a5a3a"/></svg>
+          <span>筑基人生</span>
+        </div>
+        <div class="topbar-stats">
+          <span class="stat-chip" title="平均健康度"><i class="dot dot-health"></i><b id="stat-health">—</b></span>
+          <span class="stat-chip" title="石头"><i class="dot dot-stone"></i><b id="stat-stones">—</b></span>
+        </div>
+        <button class="icon-btn" id="btn-refresh" title="刷新" aria-label="刷新">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <main id="main" class="main">
+      <!-- 加载失败（非鉴权问题）：保留登录态，可重试 -->
+      <div id="boot-error" class="boot-error" role="status" aria-live="polite" hidden>
+        <p id="boot-error-message" class="muted">加载失败，请稍后重试。</p>
+        <button class="btn btn-soft" id="boot-error-retry" type="button">重试</button>
+      </div>
+
+      <!-- 森林 -->
+      <section class="view" id="view-forest">
+        <div class="greeting">
+          <h2 id="greeting-title">早上好</h2>
+          <p id="greeting-sub" class="muted">看看今天你的森林</p>
+        </div>
+
+        <div class="scene" id="scene" aria-label="你的森林，六棵树">
+          <div class="scenery" aria-hidden="true">
+            <div class="sky"></div>
+            <div class="sun" id="scene-sun"></div>
+            <div class="cloud c1"></div>
+            <div class="cloud c2"></div>
+            <div class="hill far"></div>
+            <div class="hill mid"></div>
+            <div class="hill near"></div>
+          </div>
+          <div class="grove" id="grove"></div>
+          <div class="scene-caption" id="scene-caption"></div>
+        </div>
+
+        <div class="quick-actions">
+          <button class="btn btn-soft" id="btn-settle">结算今天</button>
+          <button class="btn btn-soft" id="btn-goto-tasks">今日任务 <span class="pill" id="badge-tasks">0</span></button>
+          <button class="btn btn-soft" id="btn-goto-advice">看看建议</button>
+        </div>
+
+        <div class="zone-grid" id="zone-grid"></div>
+
+        <section class="panel">
+          <div class="panel-head">
+            <h3>今日待办</h3>
+            <span class="muted small" id="today-progress"></span>
+          </div>
+          <div id="today-tasks" class="task-list compact"></div>
+        </section>
+      </section>
+
+      <!-- 任务 -->
+      <section class="view" id="view-tasks" hidden>
+        <div class="view-head">
+          <h2>今日任务</h2>
+          <p class="muted" id="tasks-date"></p>
+        </div>
+        <div class="banner banner-warn" id="tasks-lock-banner" hidden></div>
+        <div id="tasks-container"></div>
+      </section>
+
+      <!-- 建议 -->
+      <section class="view" id="view-advice" hidden>
+        <div class="view-head">
+          <h2>给你的建议</h2>
+          <p class="muted" id="advice-meta"></p>
+        </div>
+        <div id="advice-list" class="advice-list"></div>
+      </section>
+
+      <!-- 日志 -->
+      <section class="view" id="view-ledger" hidden>
+        <div class="view-head">
+          <h2>石头账本</h2>
+          <p class="muted">按服务器逻辑日期记录，每天 04:00 UTC 结算。仅显示最近 50 条。</p>
+        </div>
+        <div id="ledger-list" class="ledger-list"></div>
+      </section>
+
+      <!-- 设置 -->
+      <section class="view" id="view-settings" hidden>
+        <div class="view-head"><h2>设置</h2></div>
+        <div class="panel">
+          <div class="panel-head"><h3>账号</h3></div>
+          <p class="muted small" id="settings-email">—</p>
+          <p class="muted small" id="settings-content">—</p>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h3>通知</h3></div>
+          <p class="muted small">温柔提醒，每天最多两条，23:00–07:00 静默。</p>
+          <div id="notif-settings" class="switch-list"></div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h3>数据</h3></div>
+          <div class="row-actions">
+            <button class="btn btn-soft" id="btn-export-save">导出存档</button>
+            <button class="btn btn-soft" id="btn-export-backup">导出全部备份</button>
+            <button class="btn btn-soft" id="btn-import-save">导入存档</button>
+          </div>
+          <input type="file" id="import-file" accept="application/json,.json" hidden>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h3>服务器</h3></div>
+          <label class="field">
+            <span>API 地址（留空则同源 /api）</span>
+            <input id="api-base-input" type="text" placeholder="https://your-host/api">
+          </label>
+          <div class="row-actions">
+            <button class="btn btn-soft" id="btn-save-api">保存地址</button>
+          </div>
+        </div>
+        <div class="panel danger-panel">
+          <div class="panel-head"><h3>危险区</h3></div>
+          <button class="btn btn-ghost" id="btn-logout">退出登录</button>
+          <button class="btn btn-danger" id="btn-delete">删除账号与全部数据</button>
+        </div>
+      </section>
+
+      <!-- 无存档引导 -->
+      <section class="view" id="view-onboarding" hidden>
+        <div class="onboarding">
+          <div class="onboarding-art" aria-hidden="true">
+            <svg viewBox="0 0 160 160"><rect x="74" y="90" width="12" height="52" rx="6" fill="#7a5a3a"/><circle cx="80" cy="66" r="34" fill="#9ed4b5"/><path d="M80 32v68" stroke="#e8f3ec" stroke-width="2" stroke-dasharray="4 6"/></svg>
+          </div>
+          <h2>森林还没长出来</h2>
+          <p class="muted">服务端还没有你的存档。在 App 里用「导出备份」拿到 JSON，然后在下面上传；之后就能在网页上看你的树了。</p>
+          <button class="btn btn-primary" id="btn-onboarding-import">上传存档 JSON</button>
+          <p class="fineprint">也可以先进设置里填写服务器地址，再回来试试刷新。</p>
+        </div>
+      </section>
+    </main>
+
+    <nav class="tabbar" aria-label="主导航">
+      <button class="tab is-on" data-view="forest" aria-current="page">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l6 9h-3.5l5 7H4.5l5-7H6z" fill="currentColor"/><rect x="11" y="18" width="2" height="3" rx="1" fill="#7a5a3a"/></svg>
+        <span>森林</span>
+      </button>
+      <button class="tab" data-view="tasks">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 9h8M8 13h8M8 17h5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <span>任务</span>
+      </button>
+      <button class="tab" data-view="advice">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 1 3.6 10.8c-.6.5-.9 1.1-.9 1.9v.3h-5.4v-.3c0-.8-.3-1.4-.9-1.9A6 6 0 0 1 12 3z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9.5 19h5M10.5 22h3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <span>建议</span>
+      </button>
+      <button class="tab" data-view="ledger">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16M4 12h16M4 19h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="19" cy="19" r="2.5" fill="currentColor"/></svg>
+        <span>账本</span>
+      </button>
+      <button class="tab" data-view="settings">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <span>设置</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- 树详情 -->
+  <dialog id="tree-dialog" class="sheet">
+    <div class="sheet-inner" id="tree-dialog-body"></div>
+  </dialog>
+
+  <!-- 通用确认对话框 -->
+  <dialog id="confirm-dialog" class="modal">
+    <form method="dialog" class="modal-inner">
+      <h3 id="confirm-title">确认</h3>
+      <p id="confirm-text" class="muted"></p>
+      <label class="field" id="confirm-field" hidden>
+        <span id="confirm-field-label"></span>
+        <input id="confirm-input" type="text" autocomplete="off">
+      </label>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" value="cancel">取消</button>
+        <button class="btn btn-danger" id="confirm-ok" value="ok">确认</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <div id="loading" class="loading" hidden><div class="spinner"></div></div>
+
+  <script type="module" src="./assets/app.js"></script>
+</body>
+</html>

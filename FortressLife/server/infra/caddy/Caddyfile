@@ -1,0 +1,19 @@
+# FortressLife —— Caddy：静态 Web 前端 + API 反代
+# 本地（Compose 把 Caddy 绑在 127.0.0.1:8080，明文 HTTP）：
+#   /api/* → api:8000（去掉 /api 前缀）；其余 → /srv/web（SPA 回退 index.html）
+# 生产：把 `:80` 换成 `{$FORTRESS_DOMAIN}`，同样两个 handle，Caddy 自动签发证书。
+:80 {
+    handle /api/* {
+        # server/web/assets/app.js 的 apiBase() 在生产同源部署返回 "/api"。
+        # 这里去掉 /api 前缀再反代，使浏览器请求的 /api/game/state 落到
+        # FastAPI 的 /game/state（API 路由本身不带 /api 前缀）。
+        # 本地跨端口开发（8090 -> 8000）不经过 Caddy，直接请求 :8000/<path>。
+        uri strip_prefix /api
+        reverse_proxy api:8000
+    }
+    handle {
+        root * /srv/web
+        try_files {path} /index.html
+        file_server
+    }
+}

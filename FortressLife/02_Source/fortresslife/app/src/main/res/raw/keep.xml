@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  v2.0 P1：保护「按名字动态查找」的插图资源。
+
+  ui/art/Art.kt 用 Resources.getIdentifier(slot, "drawable", ...) 反射取图，
+  这些 PNG 在代码里没有任何静态 R.drawable 引用。release 开启
+  isShrinkResources = true 时，资源压缩器有可能把它们当作未使用资源剔除，
+  导致「放图进 drawable-nodpi 即自动替换占位图」的承诺在 release 包里失效
+  （debug 包不复现，最难排查）。这里显式 keep 掉所有约定前缀。
+-->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="zone_*,event_*,skin_*,fortress_home_bg,app_icon" />

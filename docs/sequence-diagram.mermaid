@@ -1,0 +1,71 @@
+sequenceDiagram
+    autonumber
+    actor U as 用户
+    participant HS as HomeScreen 森林首页
+    participant FS as ForestScene / TreeArt
+    participant GE as GroveEngine 本地纯函数
+    participant VM as GameViewModel / UiState
+    participant SH as ForestTreeSheet
+    participant ZD as ZoneDetailScreen
+    participant W as app.js api / renderAll
+    participant CD as Caddy 8080
+    participant UV as uvicorn 8000
+    participant MW as CORSMiddleware
+    participant RT as FastAPI routers
+    participant EN as game_engine derive_state
+    participant DB as SQLite / Postgres
+    participant DOM as index.html DOM
+
+    rect rgb(232, 244, 236)
+    Note over U, ZD: ① 点击树 → BottomSheet 数据读取链（App 离线，零 URL / 零网络）
+    U->>FS: 点击第 N 棵树 / 六分区卡
+    FS->>HS: onTreeClick(zoneId)
+    HS->>GE: derive(save, bundle)（remember 缓存）
+    GE->>GE: health = 100 - erosion / stage 五档 / streakDays
+    GE-->>HS: List~GroveTree~ 与 GroveSummary
+    HS->>VM: recordOf(ui.today) 与 save.zones（本地存档）
+    VM-->>HS: DailyTaskRecord 与 ZoneState
+    HS->>SH: show(tree, zoneState, tasksToday, redHint)
+    SH-->>U: 插画 90dp + 3 项 KV + 该分区任务 + 红灯说明
+    U->>HS: 点「更多记录」里的六分区脉条
+    HS->>ZD: onZoneClick → navigate zone/{zoneId}（原有直达保留）
+    Note over HS, VM: 刷新按钮 = 重读本机存档并重组 UI，不发网络请求
+    end
+
+    rect rgb(238, 243, 250)
+    Note over U, DOM: ② Web API 调用 → Caddy/uvicorn → 后端响应 → 渲染（401 refresh / 409 分类）
+    U->>W: 打开伴侣页并登录
+    W->>CD: POST /api/auth/login（同源）
+    CD->>UV: strip_prefix /api → reverse_proxy
+    UV->>MW: OPTIONS 预检 Authorization + Content-Type
+    MW-->>CD: 200 + Access-Control-Allow-Origin
+    UV->>RT: auth.login
+    RT-->>W: 200 access_token / refresh_token
+    W->>W: setTokens(localStorage)
+    W->>UV: GET /game/state（Bearer，无 body 不带 Content-Type）
+    UV->>RT: game.game_state
+    RT->>EN: derive_state(save, published content, now)
+    EN->>DB: 读 user_saves / content_versions
+    DB-->>EN: save 与已发布 bundle v2
+    EN-->>RT: grove.trees / zones / tasks_today / wallet / server_logical_date
+    RT-->>W: 200 version + server_logical_date + grove + ...
+    W->>DOM: renderScene / renderZoneGrid / renderTodayTasks（缺失不伪造健康数据）
+    W->>UV: POST /game/task/complete（task_id, base_version, device_id）
+    UV->>RT: game.task_complete
+    alt 401 access 过期
+        RT-->>W: 401
+        W->>UV: POST /auth/refresh（仅 refresh_token，不带 Authorization）
+        UV-->>W: 200 新令牌
+        W->>W: setTokens 并重试原请求 retried=true
+    else 409 冲突
+        RT-->>W: 409 detail.error = stale_version / tasks_locked / level_locked / duplicate
+        W->>W: ApiError 提取 errorCode 与 friendlyMessage
+        W->>DOM: 按真实原因给陈述事实提示 + 定向刷新（不误报「别处更新」）
+    else 200 成功
+        RT-->>W: 200 version + erosion.delta + stones_awarded
+        W->>DOM: toast 并重新 loadAll
+    end
+    W->>UV: GET /game/ledger?limit=50
+    UV-->>W: 200 events type / logical_date / created_at / stones_delta
+    W->>DOM: renderLedger（逻辑日期口径 + 「仅显示最近 50 条」提示）
+    end

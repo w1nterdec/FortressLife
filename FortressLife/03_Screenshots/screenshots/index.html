@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>筑基人生 FortressLife · 真实页面截图</title>
+<style>
+  :root{
+    --paper:#F5F1E8; --surface:#FFFDF7; --ink:#2A2A26; --ink-soft:#6B675E;
+    --line:#E2DCCD; --green:#3C5F4A; --green-soft:#E3EDE5; --accent:#8C7A5E;
+    --stone:#B08A4A; --yellow:#C08A2E; --red:#B23A2E;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; background:var(--paper); color:var(--ink);
+    font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  header{
+    padding:56px 32px 36px; max-width:1380px; margin:0 auto;
+  }
+  .eyebrow{
+    font-size:12px; letter-spacing:.22em; color:var(--accent); text-transform:uppercase;
+    margin-bottom:18px;
+  }
+  h1{
+    font-family:"Songti SC","Noto Serif SC",Georgia,serif;
+    font-size:44px; line-height:1.15; margin:0 0 14px; font-weight:700; letter-spacing:-.01em;
+  }
+  .lead{ font-size:16px; line-height:1.8; color:var(--ink-soft); max-width:720px; margin:0 0 26px; }
+  .meta{ display:flex; flex-wrap:wrap; gap:10px; }
+  .chip{
+    display:inline-flex; align-items:center; gap:6px;
+    background:var(--surface); border:1px solid var(--line); border-radius:999px;
+    padding:7px 14px; font-size:12.5px; color:var(--ink-soft);
+  }
+  .chip b{ color:var(--ink); font-weight:600; }
+  .dot{ width:7px; height:7px; border-radius:50%; background:var(--green); }
+  .dot.warn{ background:var(--yellow) }
+  .dot.bad{ background:var(--red) }
+
+  section{ max-width:1380px; margin:0 auto; padding:0 32px 18px; }
+  .group-head{
+    display:flex; align-items:baseline; gap:14px; margin:46px 0 20px;
+    border-top:1px solid var(--line); padding-top:26px;
+  }
+  .group-head h2{
+    font-family:"Songti SC","Noto Serif SC",Georgia,serif;
+    font-size:22px; margin:0; font-weight:700;
+  }
+  .group-head span{ font-size:13px; color:var(--ink-soft); }
+
+  .grid{ display:flex; flex-wrap:wrap; gap:26px; align-items:flex-start; }
+  .card{
+    flex:0 0 300px; max-width:100%;
+    background:var(--surface); border:1px solid var(--line); border-radius:16px;
+    overflow:hidden; display:flex; flex-direction:column;
+    box-shadow:0 1px 2px rgba(42,42,38,.04);
+  }
+  @media (max-width:760px){
+    header{ padding:36px 20px 24px }
+    section{ padding:0 20px 12px }
+    h1{ font-size:29px }
+    .lead{ font-size:14.5px }
+    .card{ flex:1 1 100% }
+  }
+  .shot{
+    background:#EFEAE0; display:block; line-height:0;
+    border-bottom:1px solid var(--line);
+  }
+  .shot img{ width:100%; height:auto; display:block; transition:transform .35s ease; }
+  .shot:hover img{ transform:scale(1.015); }
+  .body{ padding:16px 16px 18px; }
+  .no{ font-size:11px; letter-spacing:.14em; color:var(--accent); margin-bottom:6px; }
+  .name{ font-size:15.5px; font-weight:600; margin:0 0 8px; }
+  .desc{ font-size:13px; line-height:1.72; color:var(--ink-soft); margin:0; }
+  .tag{
+    display:inline-block; margin-top:11px; font-size:11.5px; padding:3px 9px;
+    border-radius:5px; background:var(--green-soft); color:var(--green);
+  }
+  .tag.fix{ background:#F7EAD9; color:#8A5A1E; }
+  .tag.risk{ background:#F6E0DC; color:var(--red); }
+
+  footer{
+    max-width:1380px; margin:60px auto 0; padding:30px 32px 70px;
+    border-top:1px solid var(--line); font-size:13px; line-height:1.85; color:var(--ink-soft);
+  }
+  footer code{
+    background:var(--surface); border:1px solid var(--line); border-radius:4px;
+    padding:1px 6px; font-size:12px; color:var(--ink);
+  }
+  .note{ background:var(--surface); border-left:3px solid var(--green); padding:14px 16px; border-radius:0 8px 8px 0; margin:0 0 16px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="eyebrow">FortressLife · Screen Capture</div>
+  <h1>筑基人生 · 真实页面截图</h1>
+  <p class="lead">
+    这些不是设计稿或手绘 mockup，而是把工程里的 Compose 代码真正跑起来、由 Skia 光栅化出的像素。
+    在 JVM 内加载 Robolectric 的 native 图形栈，走的是与真机完全相同的 <code>View.draw()</code> 渲染管线。
+  </p>
+  <div class="meta">
+    <span class="chip"><i class="dot"></i> <b>21</b> 个页面 / 状态</span>
+    <span class="chip">411 × 891 dp · xxhdpi</span>
+    <span class="chip">Android 14 (SDK 34)</span>
+    <span class="chip">Compose BOM 2024.09</span>
+    <span class="chip"><i class="dot warn"></i> 无一张经过手工修图</span>
+  </div>
+</header>
+
+<section>
+  <div class="group-head"><h2>启动与引导</h2><span>首次打开的两屏</span></div>
+  <div class="grid">
+
+    <article class="card">
+      <a class="shot" href="01_splash.png" target="_blank"><img src="01_splash.png" alt="启动页"></a>
+      <div class="body">
+        <div class="no">01</div>
+        <h3 class="name">启动页 Splash</h3>
+        <p class="desc">Logo、文案「一座属于你的身体堡垒」，底部一行「无网络 · 无账号 · 数据只在本机」。没有开屏广告，没有联网校验，700ms 后直接进主页。</p>
+      </div>
+    </article>
+
+    <article class="card">
+      <a class="shot" href="02_onboarding.png" target="_blank"><img src="02_onboarding.png" alt="新手引导"></a>
+      <div class="body">
+        <div class="no">02</div>
+        <h3 class="name">新手引导 · 第 1 / 4 页</h3>
+        <p class="desc">四大分区介绍的第一屏：六大功能区、侵蚀度 0–100 的含义，并明确「侵蚀来自现实里的长期习惯，不来自游戏里的怪物」。底部有离线声明。</p>
+        <span class="tag">4 页可滑动</span>
+      </div>
+    </article>
+
+  </div>
+</section>
+
+<section>
+  <div class="group-head"><h2>堡垒家园</h2><span>星露谷式全景视图</span></div>
+  <div class="grid">
+
+    <article class="card">
+      <a class="shot" href="03_home.png" target="_blank"><img src="03_home.png" alt="堡垒家园"></a>
+      <div class="body">
+        <div class="no">03</div>
+        <h3 class="name">首页 · 六大分区</h3>
+        <p class="desc">顶部基石 268、备份、设置；中间常驻红色备份横幅；六个分区各自呈现真实状态——睡眠 22 绿灯、肌力 47 黄灯、精神 54 黄灯。分区插图随状态换色，进度条即侵蚀度。</p>
+        <span class="tag">状态来自 erosion 字段</span>
+      </div>
+    </article>
+
+  </div>
+</section>
+
+<section>
+  <div class="group-head"><h2>今日任务</h2><span>基础防守 vs 进阶演练</span></div>
+  <div class="grid">
+
+    <article class="card">
+      <a class="shot" href="04_tasks.png" target="_blank"><img src="04_tasks.png" alt="今日任务"></a>
+      <div class="body">
+        <div class="no">04</div>
+        <h3 class="name">今日任务 · 基础防守</h3>
+        <p class="desc">顶部是达成率 66%（4/6），低于 80% 通关线。每项任务下方的小灯是<b>所属分区此刻的真实状态</b>，不是任务状态——这项区分之前写错成「基础=绿、进阶=黄」，已修正。</p>
+        <span class="tag fix">本次修复</span>
+      </div>
+    </article>
+
+    <article class="card">
+      <a class="shot" href="05b_tasks_advanced.png" target="_blank"><img src="05b_tasks_advanced.png" alt="进阶演练"></a>
+      <div class="body">
+        <div class="no">05</div>
+        <h3 class="name">今日任务 · 进阶演练组</h3>
+        <p class="desc">滚动后的进阶组：A/B 训练、睡够 7.5 小时、蔬菜两拳头等。标注「选做 · 额外基石 · 不影响通关」。每项 5 基石，与侵蚀完全解耦。</p>
+      </div>
+    </article>
+
+    <article class="card">
+      <a class="shot" href="05_tasks_emergency.png" target="_blank"><img src="05_tasks_emergency.png" alt="应急模式"></a>
+      <div class="body">
+        <div class="no">06</div>
+        <h3 class="name">今日任务 · 应急堡垒模式</h3>
+        <p class="desc">开启后进阶组<b>整段不渲染</b>，连「已隐藏」占位卡都去掉，只留基础防守。解释文案收敛到顶部进度卡里，符合「只显示基础防守任务」的硬规则。</p>
+        <span class="tag fix">按红线收紧</span>
+      </div>
+    </article>
+
+  </div>
+</section>
+
+<section>
+  <div class="group-head"><h2>日历与复盘</h2><span>月视图 / 月度检修</span></div>
+  <div class="grid">
+
+    <article class="card">
+      <a class="shot" href="06_calendar.png" target="_blank"><img src="06_calendar.png" alt="日历"></a>
+      <div class="body">
+        <div class="no">07</div>
+        <h3 class="name">日历日志 · 2026 年 11 月</h3>
+        <p class="desc">格子里标 A/B 训练轮换、打卡绿点、忙碌期粉色底；今天 13 号高亮。下方是当日明细——原来显示 <code>lights_out</code> 这种 id，现在换成任务标题。</p>
+        <span class="tag fix">本次修复</span>
+      </div>
+    </article>
+
+    <article class="card">
+      <a class="shot" href="07_review_form.png" target="_blank"><img src="07_review_form.png" alt="月度检修问卷"></a>
+      <div class="body">
+        <div class="no">08</div>
+        <h3 class="name">月度检修 · 问卷</h3>
+        <p class="desc">复刻手册月度自查表：睡眠、精力、情绪、力量、腰围、皮肤头发、咖啡因酒精。滑块配色之前混进 Material 默认紫，已统一到米/绿。</p>
+        <span class="tag fix">本次修复</span>
+      </div>
+    </article>
+
+    <article class="card">
+      <a class="shot" href="08_review_report.png" target="_blank"><img src="08_review_report.png" alt="检修报告"></a>
+      <div class="body">
+        <div class="no">09</div>
+        <h3 class="name">堡垒检修报告</h3>
+        <p class="desc">硬约束只出 2 条建议，每条写明「做 / 这周先不做 / 依据」。依据现在是手册条目中文标题，不再是 <code>sleep.caffeine.cutoff</code> 这种锚点。底部可导出 PDF。</p>
+        <span class="tag">require(size ≤ 2)</span>
+      </div>
+    </article>
+
+  </div>
+</section>
+
+<section>
+  <div class="group-head"><h2>训练与主线</h2><span>A/B 课表 · 12 周 6 关</span></div>
+  <div class="grid">
+
+    <article class="card">
+      <a class="shot" href="09_training.png" target="_blank"><img src="09_training.png" alt="训练副本"></a>
+      <div class="body">
+        <div class="no">10</div>
+        <h3 class="name">肌力库房 · 训练副本</h3>
+        <p class="desc">A/B 切换、动作与组次、负重录入、关节锐痛开关（打开会快速抬升侵蚀并高概率触发红灯）。「最近记录」原来显示 squat/bench/row，现已换成中文动作名。</p>
+        <span class="tag fix">本次修复</span>
+      </div>
+    </article>
+
+    <article class="card">
+      <a class="shot" href="10_levels.png" target="_blank"><img src="10_levels.png" alt="关卡列表"></a>
+      <div class="body">
+        <div class="no">11</div>
+        <h3 class="name">筑基时代 · 6 关</h3>
+        <p class="desc">前两关已通关 94%，第三关进行中 93%，后三关未解锁。周期日期由设备日历推进：10-09 → 10-22、10-23 → 11-05、11-06 → 11-19，不能手动快进。</p>
+      </div>
+    </article>
+
+    <article class="card">
+      <a class="shot" href="11_level_detail.png" target="_blank"><img src="11_level_detail.png" alt="关卡详情"></a>
+      <div class="body">
+        <div class="no">12</div>
+        <h3 class="name">关卡详情 · 第三关</h3>
+        <p class="desc">叙事文本、通关条件（两周内基础防守 ≥80%，进阶不计入）、达成率进度条与周期信息。底部一句话点明改系统时间不会让关卡推进。</p>
+      </div>
+    </article>
+
+  </div>
+</section>
+
+<section>
+  <div class="group-head"><h2>知识库与收藏</h2><span>四 Tab + 分区条目</span></div>
+  <div class="grid">
+
+    <article class="card">
+      <a class="shot" href="12_knowledge.png" target="_blank"><img src="12_knowledge.png" alt="知识库"></a>
+      <div class="body">
+        <div class="no">13</div>
+        <h3 class="name">知识库 · 误区档案馆</h3>
+        <p class="desc">四个 Tab：误区档案馆 / 红线黑名单 / 就医导航 / 补剂参考库。全部文本内置 assets，飞行模式下与联网时完全一致。条目可展开全文。</p>
+      </div>
+    </article>
+
+    <article class="card">
+      <a class="shot" href="13_knowledge_entry.png" target="_blank"><img src="13_knowledge_entry.png" alt="手册条目"></a>
+      <div class="body">
+        <div class="no">14</div>
+        <h3 class="name">任务问号 → 手册条目</h3>
+        <p class="desc">从任意任务的问号跳进来，直接定位到对应手册段落（这里是咖啡因半衰期），下方保留锚点便于校对文本来源。</p>
+      </div>
+    </article>
+
+    <article class="card">
+      <a class="shot" href="14_stories.png" target="_blank"><img src="14_stories.png" alt="故事集"></a>
+      <div class="body">
+        <div class="no">15</div>
+        <h3 class="name">故事集 &amp; 成就</h3>
+        <p class="desc">每个成就配一段堡垒叙事。「回来的路」奖励的是断签后回来，不是全勤；页面顶部写死一句：这里没有全勤奖，也没有零侵蚀奖。</p>
+        <span class="tag">反完美主义</span>
+      </div>
+    </article>
+
+    <article class="card">
+      <a class="shot" href="15_skins.png" target="_blank"><img src="15_skins.png" alt="装饰收藏"></a>
+      <div class="body">
+        <div class="no">16</div>
+        <h3 class="name">装饰收藏 · 6 套皮肤</h3>
+        <p class="desc">严格顺序解锁、无抽奖。缩略图底色之前全是同一个米色，现在按皮肤第二色渲染；「夜航」深底下描边会自动转浅色，否则看不见。</p>
+        <span class="tag fix">本次修复</span>
+      </div>
+    </article>
+
+  </div>
+</section>
+
+<section>
+  <div class="group-head"><h2>设置与分区详情</h2><span>存档 / 数据 / 单区状态</span></div>
+  <div class="grid">
+
+    <article class="card">
+      <a class="shot" href="16_settings.png" target="_blank"><img src="16_settings.png" alt="设置"></a>
+      <div class="body">
+        <div class="no">17</div>
+        <h3 class="name">设置 · 存档与打印</h3>
+        <p class="desc">导出/导入 JSON、导出纸质闯关模板 PDF、版本信息。下面直接写着「网络权限：未声明 / 运行时权限：无 / 数据位置：App 私有目录」，用户可自行核对。</p>
+      </div>
+    </article>
+
+    <article class="card">
+      <a class="shot" href="17_zone_detail.png" target="_blank"><img src="17_zone_detail.png" alt="分区详情"></a>
+      <div class="body">
+        <div class="no">18</div>
+        <h3 class="name">分区详情 · 肌力库房（黄灯）</h3>
+        <p class="desc">侵蚀 47/100，黄灯规则写在一句话里：一次只调整 1–2 个变量。下方「状态」原本显示英文 <code>YELLOW</code>，现已中文化。</p>
+        <span class="tag fix">本次修复</span>
+      </div>
+    </article>
+
+  </div>
+</section>
+
+<section>
+  <div class="group-head"><h2>强制弹窗</h2><span>红灯 / 抉择 / 时间篡改</span></div>
+  <div class="grid">
+
+    <article class="card">
+      <a class="shot" href="18_dialog_red.png" target="_blank"><img src="18_dialog_red.png" alt="红灯弹窗"></a>
+      <div class="body">
+        <div class="no">19</div>
+        <h3 class="name">🔴 红灯强制弹窗</h3>
+        <p class="desc">全屏、不可取消、返回键无效，必须滚到底才能点确认。正文直接取就医导航知识库原文，并写明「打卡、基石、皮肤都不影响红灯」。确认后只解锁操作，红灯与侵蚀原样保留。</p>
+        <span class="tag risk">任务锁定中</span>
+      </div>
+    </article>
+
+    <article class="card">
+      <a class="shot" href="19_dialog_event.png" target="_blank"><img src="19_dialog_event.png" alt="抉择事件"></a>
+      <div class="body">
+        <div class="no">20</div>
+        <h3 class="name">抉择事件弹窗</h3>
+        <p class="desc">阻断式模态，三个选项各自标注侵蚀变化（如「睡眠中枢 +4、精神中枢 +3、体表防线 +1」），没有标准答案。顶部插图位置画成虚线占位框，替换素材后自动生效。</p>
+        <span class="tag">据 res_readme 换图</span>
+      </div>
+    </article>
+
+    <article class="card">
+      <a class="shot" href="20_dialog_tamper.png" target="_blank"><img src="20_dialog_tamper.png" alt="时间篡改"></a>
+      <div class="body">
+        <div class="no">21</div>
+        <h3 class="name">时间篡改警告</h3>
+        <p class="desc">文案逐字按需求书写。关键是第二段：App 不会被封锁，打卡、记录、导出照常，只冻结关卡与周期推进，并沿用历史最早有效时间戳。</p>
+        <span class="tag">不锁 App，只冻进度</span>
+      </div>
+    </article>
+
+  </div>
+</section>
+
+<footer>
+  <div class="note">
+    <b>怎么复现这些图：</b>在工程根目录执行
+    <code>./gradlew :app:testDebugUnitTest -PshotDir=./screenshots</code>，
+    会跑 <code>ScreenShotsTest</code> 与 <code>DialogShotsTest</code>，逐页写出 PNG。
+    截图测试放在 <code>src/test</code>，不参与 APK 打包。
+  </div>
+  <p>
+    <b>需要说明的两点：</b>其一，截图是「应用内容区」，不含系统状态栏与手势条，所以红灯弹窗顶部看起来贴着边——真机上会有状态栏高度；
+    其二，所有插图都是 Canvas 占位（虚线框 / 几何线稿），按 <code>res_readme.md</code> 把同名图片丢进 <code>drawable-nodpi/</code> 就会自动替换，不需要改一行代码。
+  </p>
+  <p style="margin-top:14px;color:#8A857A">
+    筑基人生 FortressLife · com.fortresslife.foundlife · minSdk 26 / targetSdk 35 · 纯离线单机
+  </p>
+</footer>
+
+</body>
+</html>

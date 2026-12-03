@@ -1,0 +1,90 @@
+name: Android Debug APK
+
+# 构建 FortressLife Android 工程并产出 debug APK。
+# 工程实际位于 FortressLife/02_Source/fortresslife，GitHub 只认仓库根目录的
+# .github/workflows，所以这里放一个根级工作流来驱动它。
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master, 'feat/**']
+    paths:
+      - 'FortressLife/02_Source/**'
+      - '.github/workflows/android.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build debug APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: FortressLife/02_Source/fortresslife
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Gradle cache
+        uses: gradle/actions/setup-gradle@v3
+
+      - name: Android SDK info
+        run: |
+          echo "ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT ANDROID_HOME=$ANDROID_HOME"
+          ls "$ANDROID_SDK_ROOT/platforms" 2>/dev/null | tail -5 || true
+          ls "$ANDROID_SDK_ROOT/build-tools" 2>/dev/null | tail -5 || true
+
+      - name: chmod gradlew
+        run: chmod +x gradlew
+
+      - name: 红线网关 verifyOffline
+        run: |
+          set -o pipefail
+          ./gradlew :app:verifyOffline --no-daemon --stacktrace 2>&1 | tee "$GITHUB_WORKSPACE/build.log"
+
+      - name: Build debug APK
+        run: |
+          set -o pipefail
+          ./gradlew :app:assembleDebug --no-daemon --stacktrace 2>&1 | tee -a "$GITHUB_WORKSPACE/build.log"
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: fortresslife-debug-apk
+          path: FortressLife/02_Source/fortresslife/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+
+      - name: Attach APK to a prerelease
+        if: success() && github.event_name == 'push'
+        continue-on-error: true
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: apk-${{ github.run_number }}
+          name: FortressLife debug APK ${{ github.run_number }}
+          prerelease: true
+          body: |
+            自动构建的 debug APK（commit ${{ github.sha }}）。
+          files: FortressLife/02_Source/fortresslife/app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Diagnostics log on failure
+        if: failure()
+        continue-on-error: true
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: diag-${{ github.run_number }}
+          name: CI diagnostics ${{ github.run_number }}
+          prerelease: true
+          body: |
+            build.log for failed run ${{ github.run_number }} (commit ${{ github.sha }}).
+          files: build.log

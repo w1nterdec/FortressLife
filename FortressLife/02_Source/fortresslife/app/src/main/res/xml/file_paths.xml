@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 仅当启用 FileProvider 分享 PDF 时才被引用（默认在 Manifest 中注释掉） -->
+<paths>
+    <cache-path name="export_pdf" path="export/" />
+    <files-path name="save_json" path="save/" />
+</paths>

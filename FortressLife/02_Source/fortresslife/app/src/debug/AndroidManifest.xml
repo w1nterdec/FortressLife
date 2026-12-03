@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  仅 debug 变体的清单：声明截图测试用的空壳 Activity。
+  不声明任何权限，release 构建不包含本文件。
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <application>
+        <activity
+            android:name=".TestHostActivity"
+            android:exported="false"
+            android:theme="@style/Theme.FortressLife" />
+    </application>
+
+</manifest>
