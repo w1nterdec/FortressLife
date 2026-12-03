@@ -70,6 +70,7 @@ import com.fortresslife.foundlife.ui.components.data.TaskFeedback
 import com.fortresslife.foundlife.ui.components.data.taskFeedback
 import com.fortresslife.foundlife.ui.components.forest.StageTicks
 import com.fortresslife.foundlife.ui.components.forest.TreeArt
+import com.fortresslife.foundlife.ui.components.forest.WateringMoment
 import com.fortresslife.foundlife.ui.theme.DesignTokens
 import com.fortresslife.foundlife.ui.theme.FortressType
 import com.fortresslife.foundlife.ui.theme.LocalFortressColors
@@ -131,6 +132,8 @@ fun TodayTasksScreen(
     var detailId by rememberSaveable { mutableStateOf<String?>(null) }
     var newTaskOpen by rememberSaveable { mutableStateOf(false) }
     var archiveOpen by rememberSaveable { mutableStateOf(false) }
+    // 浇水时刻：「结束今天」先过仪式覆盖层，确认后才走 onSubmit 写入
+    var showWateringMoment by rememberSaveable { mutableStateOf(false) }
     val archived = save.customTasks.filter { it.archived }.sortedByDescending { it.createdAt }
     val detailTask = (baseline + advanced + custom).firstOrNull { it.id == detailId }
     var feedback by remember { mutableStateOf<TaskFeedback?>(null) }
@@ -197,12 +200,12 @@ fun TodayTasksScreen(
                         locked -> Text("红灯锁定", style = FortressType.Micro, color = c.redInk)
                         settled -> Text("今天已结束", style = FortressType.Micro, color = c.inkSoft)
                         canEnd -> Button(
-                            onClick = onSubmit,
+                            onClick = { showWateringMoment = true },
                             modifier = Modifier.height(40.dp),
                             contentPadding = PaddingValues(horizontal = DesignTokens.Space.Md),
                             colors = ButtonDefaults.buttonColors(containerColor = c.accent),
                         ) {
-                            Text("结束今天", style = FortressType.LabelS)
+                            Text("浇水时刻", style = FortressType.LabelS)
                         }
                         else -> Text("还差 $remaining 项", style = FortressType.Micro, color = c.inkSoft)
                     }
@@ -492,11 +495,28 @@ fun TodayTasksScreen(
 
     if (newTaskOpen) {
         NewTaskSheet(
-            onDismiss = { newTaskOpen = false },
-            onCreate = { title, zone, kind, target, unit, schedule, weekly, weekdays ->
-                onCreateTask(title, zone, kind, target, unit, schedule, weekly, weekdays)
+            bundle = bundle,
+            onClose = { newTaskOpen = false },
+            onCreate = { name, zoneId, kind, target, schedule ->
+                onCreateCustom(name, zoneId, kind, target, schedule)
                 newTaskOpen = false
             },
+        )
+    }
+
+    // 浇水时刻：雨落 → 六棵树生长 → 今日小结 → 「完成结算」才走原写入路径
+    if (showWateringMoment) {
+        val groveTrees = remember(save.zones, save.dailyRecords, bundle) { GroveEngine.derive(save, bundle) }
+        WateringMoment(
+            trees = groveTrees,
+            doneCount = done,
+            requiredCount = required,
+            stonesEarned = record?.stonesEarned ?: 0,
+            onSettle = {
+                showWateringMoment = false
+                onSubmit()
+            },
+            onDismiss = { showWateringMoment = false },
         )
     }
 

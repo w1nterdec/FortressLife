@@ -1,7 +1,12 @@
 package com.fortresslife.foundlife.ui.components.data
 
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -28,9 +33,15 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
@@ -44,10 +55,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.fortresslife.foundlife.data.content.TaskDef
 import com.fortresslife.foundlife.data.model.TaskKind
+import com.fortresslife.foundlife.data.model.ZoneId
 import com.fortresslife.foundlife.data.model.ZoneState
 import com.fortresslife.foundlife.ui.theme.DesignTokens
 import com.fortresslife.foundlife.ui.theme.FortressType
 import com.fortresslife.foundlife.ui.theme.LocalFortressColors
+import kotlinx.coroutines.delay
 
 /**
  * 极简数据行组件：完成圈、紧凑任务行、分组标签、1~5 体感刻度、顶栏。
@@ -104,6 +117,7 @@ fun CheckCircle(
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun TaskCheckRow(
     task: TaskDef,
@@ -137,15 +151,42 @@ fun TaskCheckRow(
         delta > 0 -> c.redInk
         else -> c.inkSoft
     }
+    // D 手势浇灌：长按整行 600ms 蓄力灌满=完成（或撤销），单击仍打开详情；
+    // 数量型任务长按=注入一格。TalkBack 走「详情→标记完成」备用路径，双通道兜底。
+    var charging by remember { mutableStateOf(false) }
+    val fill by animateFloatAsState(
+        targetValue = if (charging) 1f else 0f,
+        animationSpec = tween(600, easing = LinearEasing),
+        label = "waterFill",
+    )
+    LaunchedEffect(charging) {
+        if (charging) {
+            delay(600)
+            charging = false
+            if (showStepper) {
+                onStep?.invoke((progress + step).coerceAtMost(target))
+            } else {
+                onCheckedChange(!checked)
+            }
+        }
+    }
+    val fillColor = c.greenInk.copy(alpha = 0.22f)
+
     Column(modifier.fillMaxWidth()) {
         Row(
             Modifier
                 .fillMaxWidth()
                 .heightIn(min = DesignTokens.Layout.RowMin)
-                .clickable(
+                .drawBehind {
+                    if (fill > 0f) {
+                        drawRect(color = fillColor, size = size.copy(width = size.width * fill))
+                    }
+                }
+                .combinedClickable(
                     enabled = enabled,
                     role = Role.Button,
                     onClickLabel = "查看任务详情",
+                    onLongClick = { charging = true },
                     onClick = onClick,
                 )
                 .semantics(mergeDescendants = true) {
@@ -157,6 +198,7 @@ fun TaskCheckRow(
                         if (showStepper) append("，进度 $progress / $target ${task.unitLabel}")
                         weeklyLabel?.let { append("，").append(it) }
                         zoneState?.let { append("，分区").append(it.name) }
+                        append("，长按浇灌")
                     }
                     stateDescription = when {
                         checked -> "已完成"
@@ -177,7 +219,7 @@ fun TaskCheckRow(
 
             Column(Modifier.weight(1f)) {
                 Text(
-                    task.title,
+                    "${wateringPrefix(task.zone)} · ${task.title}",
                     style = FortressType.BodyL,
                     color = if (checked) c.inkSoft else c.ink,
                     maxLines = 2,
@@ -249,6 +291,19 @@ private fun StepButton(
             modifier = Modifier.size(18.dp),
         )
     }
+}
+
+/**
+ * D 手势浇灌的任务文案前缀：把任务文字嵌入「树想…」的游戏行为。
+ * 只在前台拼接展示，不改 content.json 的任务原文。
+ */
+private fun wateringPrefix(zone: ZoneId): String = when (zone) {
+    ZoneId.SLEEP -> "睡眠树想早睡"
+    ZoneId.STRENGTH -> "力量树想变强"
+    ZoneId.NUTRITION -> "营养树想吃饱"
+    ZoneId.SURFACE -> "皮肤树想护肤"
+    ZoneId.MIND -> "心理树想平静"
+    ZoneId.POSTURE -> "体态树想挺拔"
 }
 
 @Composable
