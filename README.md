@@ -1,8 +1,13 @@
 # 筑基人生 · FortressLife
 
+> **⚠️ 本分支 `feature/cream-island` 与 `main` 没有共同祖先，是一条孤立的 UI 改造线，尚未合入 `main`。**
+> 分支上的 UI 是「奶油岛屿」方向（IslandCard / IslandDock / 长按浇灌 / 液态玻璃），`main` 上是 v4.0「森林」方向。两者是并行的设计路线，**尚未决定合并哪一条**。本 README 描述的是本分支的实际状态，与 `main` 的 README 已有出入。
+
 一款**单机离线**的现实健康养成 App。把用户每天手动录入的真实行为，换算成六个身体分区（睡眠中枢 / 肌力库房 / 营养食堂 / 体表防线 / 精神中枢 / 体态骨架）的"侵蚀度"。六片叶长成六棵树，用一座看得见的森林替代打卡清单。
 
 > **设计方向（2026-12-01，owner 已定）：** 本质上它现在还只是一个打卡记录软件，游戏谈不上。目标是把它往**游戏**去设计，同时不忘记它本来的用处就是**健康**。方向参考 Finch（温柔陪伴、不惩罚）和 Forest（一棵看得见的活物）：六个分区长成六棵树（Grove 式森林），侵蚀度就是树的健康度，红灯是树枯了需要照顾，而不是失败惩罚。**v4.0 已按此完成 UI 重构**（`FortressLife/04_Docs/FortressLife_v4.0_森林UI设计说明.md`）：APK 界面按 `server/web/` 森林设计基准重做，六区森林成为首页主视觉。后端 Phase 0–3 已完成（`FortressLife/server/`），App 仍保持单机离线，云同步客户端与真实部署由 owner 后续决定。
+
+> **本分支在此之上追加了 4 个提交（12-03 → 12-04）的「奶油岛屿」改造**，详见下方"奶油岛屿改造（本分支）"一节。`main` 上没有这些改动。
 
 - **零联网**：Manifest 不声明 `INTERNET`，构建期有 `verifyOffline` 网关强制拦截网络依赖与 URL 字面量，源码中另有一道静态扫描测试兜底。
 - **零账号**：无登录、无云同步，所有数据仅存本机。
@@ -15,6 +20,27 @@
 | minSdk / targetSdk | 26（Android 8.0）/ 35 |
 | 当前版本 | `3.1.0`（versionCode 5，v4.0 森林 UI 重构 + 树冠六叶启动图标） |
 | 构建 | Gradle 8.9，JDK 17，Android SDK Platform 35 |
+
+> **版本号未递增**：奶油岛屿改造没有改 `gradle.properties` 里的 `versionCode=5` / `versionName=3.1.0`，`01_APK/` 里也没有对应的安装包。若要发布这条分支，需先决定版本号并重新构建。
+
+---
+
+## 奶油岛屿改造（本分支，12-03 → 12-04）
+
+4 个提交，在 v4.0 森林 UI 基础上换了一条视觉与交互路线：
+
+| 提交 | 内容 |
+|---|---|
+| `1540274` | P0–P4：奶油岛屿 UI 改造（Token 主题 / 岛屿卡与坞 / 六树形态 / 三页组装 / 收尾） |
+| `280704e` | 打磨：对比度 / 按压 / 繁茂反馈 / 间距统一等 7 项细节优化 |
+| `64b570f` | C+D 融合：长按浇灌手势 + 浇水时刻仪式 |
+| `f3aab82` | 打卡改按住加载条 + 液态玻璃按键 / dock 收窄 + 开屏动画与双字体落地，删 Onboarding |
+
+**新增/改动的 UI 组件**（`ui/components/forest/`）：`IslandCard.kt`、`IslandDock.kt`、`WateringMoment.kt`，以及重做的 `ForestChrome` / `ForestScene` / `ForestButtons` / `ZoneCard` / `TreeArt` / `ForestTreeSheet`。
+
+**字体**：新增 `manrope_extrabold.ttf` 与 `noto_serif_sc_black.otf`，配合已有的 IBM Plex Mono / Noto Sans SC 构成双字体方案。
+
+**移除**：Onboarding 引导流程及其截图指纹基线 `02_onboarding.fp`（本分支上已删除，`main` 上仍保留）。
 
 ---
 
@@ -101,8 +127,8 @@ app/src/main/java/com/fortresslife/foundlife/
 └── ui/
     ├── art/          插图占位系统（放同名 drawable 即自动替换）
     ├── components/   通用组件 + 三种强制弹窗
-    ├── components/forest/  v4.0 森林组件（六树场景 / 分区卡 / 胶囊底栏 / 建议卡 / 石头账本）
-    ├── theme/        森林色板令牌（浅 / 深两套）+ 设计刻度 + 字体
+    ├── components/forest/  森林 / 岛屿组件（六树场景 / 分区卡 / 岛屿卡与坞 / 浇灌时刻 / 胶囊底栏 / 建议卡 / 石头账本）
+    ├── theme/        森林色板令牌（浅 / 深两套）+ 设计刻度 + 字体（本分支新增 Manrope / Noto Serif SC）
     ├── screens/      页面
     └── nav/          路由与模态仲裁（红灯 > 时间 > 事件）
 ```
@@ -158,6 +184,9 @@ app/src/main/java/com/fortresslife/foundlife/
 3. **未做真机验证**——新启动图标的桌面观感、森林场景、PDF 中文渲染、SAF 文件选择器、edge-to-edge 安全区需真机确认（模拟器的 DocumentsUI 行为有差异）。
 4. **截图基线未逐张人工查看**——31 张 golden 指纹已随 v4.0 更新，但仍需逐张查看 PNG 确认视觉。
 5. **既存安全缺陷**——`login_limit()` 未挂到 `/auth/login`，登录限流实际未生效（与本次改动无关，建议单独排期）。
+6. **本分支尚未构建验收**——奶油岛屿 4 个提交没有对应的 APK，`01_APK/` 里仍是 v3.1.0 的包；单测与 golden 指纹基线是否仍通过未复验。
+7. **奶油岛屿改动没有设计文档**——`04_Docs/` 下没有对应的设计说明，新增的 Manrope / Noto Serif SC 字体许可证也未登记到 `THIRD_PARTY_LICENSES.md`。
+8. **与 `main` 分叉且无共同祖先**——两条 UI 路线无法直接 merge，需要人工决定走向（合并、择一、或另起版本分支）。
 
 ---
 
