@@ -30,7 +30,7 @@ import com.fortresslife.foundlife.ui.screens.KnowledgeScreen
 import com.fortresslife.foundlife.ui.screens.LevelDetailScreen
 import com.fortresslife.foundlife.ui.screens.LevelsScreen
 import com.fortresslife.foundlife.ui.screens.MeHubScreen
-import com.fortresslife.foundlife.ui.screens.OnboardingScreen
+
 import com.fortresslife.foundlife.ui.screens.RecordsScreen
 import com.fortresslife.foundlife.ui.screens.ReviewReportScreen
 import com.fortresslife.foundlife.ui.screens.ReviewScreen
@@ -88,12 +88,7 @@ class ScreenShotsTest {
     }
 
     @Test
-    fun onboarding() {
-        rule.setContent { FortressTheme { OnboardingScreen {} } }
-        rule.shoot("02_onboarding")
-    }
 
-    @Test
     fun home() {
         rule.setContent {
             FortressTheme {

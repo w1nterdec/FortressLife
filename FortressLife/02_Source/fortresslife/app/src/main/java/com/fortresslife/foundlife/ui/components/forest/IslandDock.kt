@@ -1,5 +1,9 @@
 package com.fortresslife.foundlife.ui.components.forest
 
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -7,14 +11,19 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -33,6 +42,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
@@ -42,6 +52,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import android.provider.Settings
 import com.fortresslife.foundlife.ui.theme.DesignTokens
 import com.fortresslife.foundlife.ui.theme.FortressType
 import com.fortresslife.foundlife.ui.theme.LocalFortressColors
@@ -52,12 +63,14 @@ private val meGroupRoutes = setOf("me", "records", "fortress", "knowledge")
 /**
  * 奶油岛屿「岛屿坞」导航（v5.0 P1）。
  *
- * - 悬浮：左右各缩进 14dp、距底 12dp、内边距 6dp、全圆角、1px line 边框；
- * - 设计稿 blur 14dp 毛玻璃：`RenderEffect` 需 API 31+（minSdk 26），用 0.90 半透明底近似；
+ * - 悬浮：宽收束至 ≤272dp 居中、距底 12dp、内边距 6dp、全圆角、1px line 边框；
+ * - 液态玻璃近似：0.72 半透明底（用户拍板提高透明度）+ 顶部内折射高光渐变；
+ *   真 backdrop blur 需 API 31+ 且第三方 haze 撞依赖白名单红线，维持近似；
  * - 阴影 `0 18px 36px -12px rgba(60,45,25,.35) + inset 0 1px 0 rgba(255,255,255,.6)`
  *   用 Compose `shadow(ambient, spot)` 合并近似，颜色从 ink 派生，不写裸色值；
  * - 三项：森林（叶形）· 浇水（水滴，中央）· 我的（人形）；
- *   标签 10sp/700、图标 18dp、未选中 faint（muted）色；选中项 ink 药丸底 + bg 字；
+ *   标签 10sp/700、图标 18dp、未选中 faint（muted）色；
+ *   选中指示是 ink 玻璃拇指，切换时 350ms 平滑滑动（减动效时直接落位）；
  *   每项触控高 ≥ 44dp（`Touch.Comfortable`），`Role.Tab` + 中文 stateDescription；
  * - 中央浇水钮 48×48dp、上抬 18dp（Token JSON 为准，非 Gallery 样张的 50dp/16dp）、
  *   图标 21dp、底色与阴影同主按钮渐变；**浇水是动作不是路由**——经 `onSelect("tasks")`
@@ -74,15 +87,21 @@ fun IslandDock(
 ) {
     val c = LocalFortressColors.current
     val pill = RoundedCornerShape(DesignTokens.Radius.PillPercent)
+    val reducedMotion = Settings.Global.getFloat(
+        LocalContext.current.contentResolver,
+        Settings.Global.ANIMATOR_DURATION_SCALE,
+        1f,
+    ) == 0f
     Box(
         modifier
             .fillMaxWidth()
-            .padding(start = 14.dp, end = 14.dp, bottom = DesignTokens.Space.Md)
+            .padding(bottom = DesignTokens.Space.Md)
             .height(DesignTokens.Layout.TabBarHeight + 18.dp),
     ) {
-        Row(
+        BoxWithConstraints(
             Modifier
                 .align(Alignment.BottomCenter)
+                .widthIn(max = 272.dp)
                 .fillMaxWidth()
                 .height(DesignTokens.Layout.TabBarHeight)
                 .shadow(
@@ -92,23 +111,55 @@ fun IslandDock(
                     spotColor = c.ink.copy(alpha = 0.35f),
                 )
                 .clip(pill)
-                .background(c.surface.copy(alpha = 0.90f))
+                .background(c.surface.copy(alpha = 0.72f))
+                .background(
+                    Brush.verticalGradient(
+                        listOf(c.canvas.copy(alpha = 0.55f), c.canvas.copy(alpha = 0f), c.canvas.copy(alpha = 0f)),
+                    ),
+                )
                 .border(DesignTokens.Layout.Divider, c.line, pill)
                 .padding(6.dp),
-            verticalAlignment = Alignment.CenterVertically,
         ) {
-            DockItem(Icons.Outlined.Eco, "森林", currentRoute == "home", Modifier.weight(1f)) {
-                onSelect("home")
+            val itemW = maxWidth / 3f
+            val meSelected = currentRoute in meGroupRoutes
+            val thumbX by animateDpAsState(
+                targetValue = if (meSelected) itemW * 2f else 0.dp,
+                animationSpec = if (reducedMotion) snap() else tween(350, easing = FastOutSlowInEasing),
+                label = "dockThumb",
+            )
+            if (meSelected || currentRoute == "home") {
+                Box(
+                    Modifier
+                        .offset(x = thumbX)
+                        .width(itemW)
+                        .fillMaxHeight()
+                        .clip(pill)
+                        .background(c.ink.copy(alpha = 0.78f))
+                        .background(
+                            Brush.verticalGradient(
+                                listOf(
+                                    c.canvas.copy(alpha = 0.28f),
+                                    c.canvas.copy(alpha = 0f),
+                                    c.canvas.copy(alpha = 0f),
+                                ),
+                            ),
+                        ),
+                )
             }
-            Spacer(Modifier.weight(1f))
-            // 记录/堡垒/知识从「我的」进入，在这三页让「我的」保持选中，导航感知连贯
-            DockItem(
-                Icons.Outlined.Person,
-                "我的",
-                currentRoute in meGroupRoutes,
-                Modifier.weight(1f),
-            ) {
-                onSelect("me")
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                DockItem(Icons.Outlined.Eco, "森林", currentRoute == "home", Modifier.weight(1f)) {
+                    onSelect("home")
+                }
+                Spacer(Modifier.weight(1f))
+                // 记录/堡垒/知识从「我的」进入，这三页让「我的」保持选中，导航感知连贯
+                DockItem(
+                    Icons.Outlined.Person,
+                    "我的",
+                    meSelected,
+                    Modifier.weight(1f),
+                ) {
+                    onSelect("me")
+                }
             }
         }
         Box(
@@ -123,6 +174,12 @@ fun IslandDock(
                 )
                 .clip(CircleShape)
                 .background(Brush.verticalGradient(listOf(c.btnGradStart, c.btnGradEnd)))
+                .background(
+                    Brush.verticalGradient(
+                        listOf(c.canvas.copy(alpha = 0.5f), c.canvas.copy(alpha = 0f), c.canvas.copy(alpha = 0f)),
+                    ),
+                )
+                .border(DesignTokens.Layout.Divider, c.canvas.copy(alpha = 0.55f), CircleShape)
                 .clickable(role = Role.Button, onClickLabel = "浇水 · 打开今日任务") { onSelect("tasks") }
                 .semantics(mergeDescendants = true) { contentDescription = "浇水 · 打开今日任务" },
             contentAlignment = Alignment.Center,
@@ -158,7 +215,7 @@ private fun DockItem(
                 scaleY = s
             }
             .clip(pill)
-            .background(if (selected) c.ink else c.surface.copy(alpha = 0f))
+
             .clickable(
                 interactionSource = interaction,
                 indication = null,

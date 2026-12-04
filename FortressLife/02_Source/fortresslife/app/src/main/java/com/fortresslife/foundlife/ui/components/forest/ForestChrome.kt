@@ -37,7 +37,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.text.font.FontWeight
+
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import com.fortresslife.foundlife.data.content.ContentBundle
@@ -51,7 +51,7 @@ import java.time.LocalDate
 
 /**
  * 森林「外围」组件（§3.4 `ForestChrome` 组）：
- * [QuickActions] / [MoreRecordsSection] / [ForestTopBar] / [ForestToast] /
+ * [MoreRecordsSection] / [ForestTopBar] / [ForestToast] /
  * [ForestSpinner] / [ForestSkeleton] / [ForestConfirmDialog]。
  *
  * 顶栏刷新 = 调用方重读本机存档并重组 UI，**不发网络请求**（离线红线）。
@@ -59,65 +59,6 @@ import java.time.LocalDate
  * `role=status aria-live=polite`。
  */
 
-/** 三个快捷胶囊：结算今天 / 今日任务（带数量 pill）/ 看看建议。 */
-@Composable
-fun QuickActions(
-    onSettle: () -> Unit,
-    onOpenTasks: () -> Unit,
-    onOpenAdvice: () -> Unit,
-    undoneCount: Int,
-    modifier: Modifier = Modifier,
-) {
-    Row(
-        modifier
-            .fillMaxWidth()
-            .padding(horizontal = DesignTokens.Space.Screen, vertical = DesignTokens.Space.Sm),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        QuickPill("结算今天", null, Modifier.weight(1f), onSettle)
-        QuickPill("今日任务", undoneCount, Modifier.weight(1f), onOpenTasks)
-        QuickPill("看看建议", null, Modifier.weight(1f), onOpenAdvice)
-    }
-}
-
-@Composable
-private fun QuickPill(
-    label: String,
-    count: Int?,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit,
-) {
-    val c = LocalFortressColors.current
-    Box(
-        modifier
-            .heightIn(min = DesignTokens.Touch.Comfortable)
-            .clip(RoundedCornerShape(DesignTokens.Radius.PillPercent))
-            .background(c.greenSoft)
-            .clickable(role = Role.Button, onClickLabel = label) { onClick() }
-            .padding(horizontal = DesignTokens.Space.Md, vertical = 10.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                label,
-                style = FortressType.LabelS,
-                color = c.greenDeep,
-                fontWeight = FontWeight.SemiBold,
-            )
-            if (count != null && count > 0) {
-                Spacer(Modifier.width(DesignTokens.Space.Xs))
-                Box(
-                    Modifier
-                        .clip(RoundedCornerShape(DesignTokens.Radius.PillPercent))
-                        .background(c.greenDeep)
-                        .padding(horizontal = 6.dp, vertical = 1.dp),
-                ) {
-                    Text(count.toString(), style = FortressType.Micro, color = c.surface)
-                }
-            }
-        }
-    }
-}
 
 /**
  * 「更多记录」折叠区（Q1 A+）。
@@ -179,13 +120,15 @@ fun MoreRecordsSection(
     }
 }
 
-/** 顶栏：品牌 + 平均健康 / 石头两个 chip + 刷新；refresh 只重读本机存档。 */
+/** 顶栏：品牌或问候 + 平均健康 / 石头两个 chip + 刷新；refresh 只重读本机存档。
+ * [greeting] 非空时占品牌位（首页问候收进顶栏，正文从森林场景直接开始）。 */
 @Composable
 fun ForestTopBar(
     averageHealth: Int,
     stones: Int,
     onRefresh: () -> Unit,
     compact: Boolean,
+    greeting: String? = null,
 ) {
     val c = LocalFortressColors.current
     Row(
@@ -196,7 +139,7 @@ fun ForestTopBar(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (!compact) {
-            Text("筑基人生", style = FortressType.TitleS, color = c.ink)
+            Text(greeting ?: "筑基人生", style = FortressType.TitleS, color = c.ink)
             Spacer(Modifier.width(DesignTokens.Space.Md))
         }
         StatChip("平均健康 $averageHealth", Modifier)

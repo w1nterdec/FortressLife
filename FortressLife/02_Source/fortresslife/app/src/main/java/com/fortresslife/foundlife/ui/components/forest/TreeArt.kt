@@ -1,5 +1,6 @@
 package com.fortresslife.foundlife.ui.components.forest
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -8,7 +9,11 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -81,19 +86,36 @@ fun TreeArt(
     val zoneColors = LocalZoneTreeColors.current
 
     // stage 只影响缩放（生长阶段）与枯荣，不影响形态结构
-    val scale = when (stage) {
+    val targetScale = when (stage) {
         GroveStage.SEEDLING -> 0.42f
         GroveStage.SAPLING -> 0.66f
         GroveStage.GROWING -> 0.84f
         else -> 1f
+    }
+    // 阶段晋升时播放一次性生长补间（旧档缩放到新档）；降级/枯荣切换/减动效直接落位。
+    // 首次组合 Animatable 初值即目标值，静态截图不漂移。
+    val growthScale = remember { Animatable(targetScale) }
+    var lastStage by remember { mutableStateOf(stage) }
+    LaunchedEffect(stage, animate) {
+        val promoted = stage != GroveStage.WITHERED && lastStage != GroveStage.WITHERED &&
+            stage.ordinal > lastStage.ordinal
+        if (animate && promoted) {
+            growthScale.animateTo(
+                targetScale,
+                tween(DesignTokens.Motion.CelebrationMs, easing = FastOutSlowInEasing),
+            )
+        } else {
+            growthScale.snapTo(targetScale)
+        }
+        lastStage = stage
     }
     val alpha = 0.78f + 0.22f * (health.coerceIn(0, 100) / 100f)
 
     Canvas(
         modifier.graphicsLayer {
             rotationZ = sway
-            scaleX = scale
-            scaleY = scale
+            scaleX = growthScale.value
+            scaleY = growthScale.value
             transformOrigin = TransformOrigin(0.5f, 0.96f)
         },
     ) {

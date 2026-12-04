@@ -58,9 +58,9 @@ import com.fortresslife.foundlife.domain.grove.GroveStage
 import com.fortresslife.foundlife.data.model.ZoneId
 import com.fortresslife.foundlife.data.model.ZoneState
 import com.fortresslife.foundlife.ui.components.FortressCard
-import com.fortresslife.foundlife.ui.components.StatePill
+
 import com.fortresslife.foundlife.ui.components.TopBar
-import com.fortresslife.foundlife.ui.components.data.CompletionRing
+
 import com.fortresslife.foundlife.ui.components.data.DataSectionLabel
 import com.fortresslife.foundlife.ui.components.data.DataTopBar
 import com.fortresslife.foundlife.ui.components.data.FeedbackBar
@@ -119,7 +119,7 @@ fun TodayTasksScreen(
     val zoneOf = remember(save.zones) { save.zones.associateBy { it.zoneId } }
     val settled = record?.settled == true
     val canEnd = !locked && !settled && rate >= Balance.LEVEL_PASS_RATE
-    val remaining = (required - done).coerceAtLeast(0)
+
 
     // v2.0 P2：体感在进程重建后不归零
     var energy by rememberSaveable(record?.logicalDate, record?.energyScore) {
@@ -172,43 +172,29 @@ fun TodayTasksScreen(
             contentPadding = PaddingValues(horizontal = DesignTokens.Space.Screen, vertical = DesignTokens.Space.Sm),
         ) {
             item {
-                Row(
-                    Modifier.fillMaxWidth().padding(vertical = DesignTokens.Space.Sm),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    CompletionRing(
-                        done = done,
-                        required = required,
-                        ringSize = DesignTokens.Layout.RingSmallSize,
-                        stroke = DesignTokens.Layout.RingSmallStroke,
-                        showText = false,
+                when {
+                    settled -> Text(
+                        "今天已结束",
+                        style = FortressType.Micro,
+                        color = c.inkSoft,
+                        modifier = Modifier.padding(vertical = DesignTokens.Space.Sm),
                     )
-                    Spacer(Modifier.width(DesignTokens.Space.Md))
-                    Column(Modifier.weight(1f)) {
-                        Text(
-                            if (emergency) "基础防守 · 应急" else "基础防守",
-                            style = FortressType.TitleS,
-                            color = c.ink,
-                        )
-                        Text(
-                            "$done / $required",
-                            style = FortressType.Micro,
-                            color = c.inkSoft,
-                        )
+                    canEnd -> Button(
+                        onClick = { showWateringMoment = true },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = DesignTokens.Space.Sm)
+                            .height(48.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = c.accent),
+                    ) {
+                        Text("浇水时刻 · 结束今天", style = FortressType.LabelS)
                     }
-                    when {
-                        locked -> Text("红灯锁定", style = FortressType.Micro, color = c.redInk)
-                        settled -> Text("今天已结束", style = FortressType.Micro, color = c.inkSoft)
-                        canEnd -> Button(
-                            onClick = { showWateringMoment = true },
-                            modifier = Modifier.height(40.dp),
-                            contentPadding = PaddingValues(horizontal = DesignTokens.Space.Md),
-                            colors = ButtonDefaults.buttonColors(containerColor = c.accent),
-                        ) {
-                            Text("浇水时刻", style = FortressType.LabelS)
-                        }
-                        else -> Text("还差 $remaining 项", style = FortressType.Micro, color = c.inkSoft)
-                    }
+                    emergency -> Text(
+                        "应急模式：只保留最低执行版任务",
+                        style = FortressType.Micro,
+                        color = c.inkSoft,
+                        modifier = Modifier.padding(vertical = DesignTokens.Space.Sm),
+                    )
                 }
             }
 
@@ -223,19 +209,6 @@ fun TodayTasksScreen(
                 }
             }
 
-            item {
-                DataSectionLabel(
-                    text = "基础防守",
-                    trailing = {
-                        Text(
-                            "${baseline.size} 项",
-                            style = FortressType.Micro,
-                            color = c.inkSoft,
-                            modifier = Modifier.padding(end = DesignTokens.Space.Xs),
-                        )
-                    },
-                )
-            }
 
             items(baseline.size) { index ->
                 val task = baseline[index]
@@ -253,19 +226,7 @@ fun TodayTasksScreen(
             }
 
             if (!emergency) {
-                item {
-                    DataSectionLabel(
-                        text = "进阶演练",
-                        trailing = {
-                            Text(
-                                "选做 · 不影响通关",
-                                style = FortressType.Micro,
-                                color = c.inkSoft,
-                                modifier = Modifier.padding(end = DesignTokens.Space.Xs),
-                            )
-                        },
-                    )
-                }
+
                 items(advanced.size) { index ->
                     val task = advanced[index]
                     TaskCheckRow(
@@ -279,43 +240,6 @@ fun TodayTasksScreen(
                 }
             }
 
-            item {
-                DataSectionLabel(
-                    text = "自建",
-                    trailing = {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            if (archived.isNotEmpty()) {
-                                Box(
-                                    Modifier
-                                        .sizeIn(
-                                            minWidth = DesignTokens.Touch.Min,
-                                            minHeight = DesignTokens.Touch.Min,
-                                        )
-                                        .clickable(role = Role.Button) { archiveOpen = true },
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    Text(
-                                        "归档 ${archived.size}",
-                                        style = FortressType.LabelS,
-                                        color = c.inkSoft,
-                                    )
-                                }
-                            }
-                            Box(
-                                Modifier
-                                    .sizeIn(
-                                        minWidth = DesignTokens.Touch.Min,
-                                        minHeight = DesignTokens.Touch.Min,
-                                    )
-                                    .clickable(role = Role.Button) { newTaskOpen = true },
-                                contentAlignment = Alignment.CenterEnd,
-                            ) {
-                                Text("＋ 新建", style = FortressType.LabelS, color = c.accent)
-                            }
-                        }
-                    },
-                )
-            }
 
             if (custom.isEmpty()) {
                 item {
@@ -354,6 +278,37 @@ fun TodayTasksScreen(
                         onStep = stepHandler,
                         weeklyLabel = weekly,
                     )
+                }
+            }
+
+            if (custom.isNotEmpty()) {
+                item {
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = DesignTokens.Layout.RowMin),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Box(
+                            Modifier
+                                .sizeIn(minWidth = DesignTokens.Touch.Min, minHeight = DesignTokens.Touch.Min)
+                                .clickable(role = Role.Button) { newTaskOpen = true },
+                            contentAlignment = Alignment.CenterStart,
+                        ) {
+                            Text("＋ 新建", style = FortressType.LabelS, color = c.accent)
+                        }
+                        Spacer(Modifier.weight(1f))
+                        if (archived.isNotEmpty()) {
+                            Box(
+                                Modifier
+                                    .sizeIn(minWidth = DesignTokens.Touch.Min, minHeight = DesignTokens.Touch.Min)
+                                    .clickable(role = Role.Button) { archiveOpen = true },
+                                contentAlignment = Alignment.CenterEnd,
+                            ) {
+                                Text("归档 ${archived.size}", style = FortressType.LabelS, color = c.inkSoft)
+                            }
+                        }
+                    }
                 }
             }
 
@@ -495,10 +450,9 @@ fun TodayTasksScreen(
 
     if (newTaskOpen) {
         NewTaskSheet(
-            bundle = bundle,
-            onClose = { newTaskOpen = false },
-            onCreate = { name, zoneId, kind, target, schedule ->
-                onCreateCustom(name, zoneId, kind, target, schedule)
+            onDismiss = { newTaskOpen = false },
+            onCreate = { name, zoneId, kind, target, unit, schedule, weekly, days ->
+                onCreateTask(name, zoneId, kind, target, unit, schedule, weekly, days)
                 newTaskOpen = false
             },
         )
@@ -830,61 +784,34 @@ fun ZoneDetailScreen(
         ) {
             item {
                 FortressCard(Modifier.fillMaxWidth()) {
-                    Box(Modifier.fillMaxWidth().heightIn(min = 150.dp), contentAlignment = Alignment.Center) {
-                        TreeArt(
-                            stage = tree?.stage ?: GroveStage.SEEDLING,
-                            health = tree?.health ?: (100 - zone.erosion),
-                            modifier = Modifier.size(150.dp),
-                            animate = false,
-                            zone = zoneId,
-                        )
-                    }
-                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Box(Modifier.fillMaxWidth().heightIn(min = 150.dp), contentAlignment = Alignment.Center) {
+                            TreeArt(
+                                stage = tree?.stage ?: GroveStage.SEEDLING,
+                                health = tree?.health ?: (100 - zone.erosion),
+                                modifier = Modifier.size(150.dp),
+                                animate = false,
+                                zone = zoneId,
+                            )
+                        }
                         StageTicks(stage = tree?.stage ?: GroveStage.SEEDLING)
-                    }
-                    Spacer(Modifier.height(DesignTokens.Space.Sm))
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("当前状态", style = FortressType.TitleS, color = LocalFortressColors.current.ink, modifier = Modifier.weight(1f))
-                        StatePill(zone.state)
-                    }
-                    Spacer(Modifier.height(10.dp))
-                    com.fortresslife.foundlife.ui.components.ErosionBar(zone.erosion, zone.state)
-                }
-            }
-
-            // 任务列表：今日记录中该分区的任务（只读展示，不写数据）
-            item {
-                val today = LocalGameToday.current
-                val zoneTasks = save.dailyRecords.firstOrNull { it.logicalDate == today.toString() }
-                    ?.items?.filter { it.zone == zoneId }.orEmpty()
-                FortressCard(Modifier.fillMaxWidth()) {
-                    Text("任务列表", style = FortressType.TitleS, color = LocalFortressColors.current.ink)
-                    Spacer(Modifier.height(DesignTokens.Space.Sm))
-                    if (zoneTasks.isEmpty()) {
+                        Spacer(Modifier.height(DesignTokens.Space.Sm))
                         Text(
-                            "今天没有这个分区的任务。",
+                            (tree?.stage ?: GroveStage.SEEDLING).cn,
+                            style = FortressType.TitleM,
+                            color = LocalFortressColors.current.ink,
+                        )
+                        Text(
+                            (tree?.stage ?: GroveStage.SEEDLING).hint,
+                            style = FortressType.BodyM,
+                            color = LocalFortressColors.current.inkSoft,
+                        )
+                        Spacer(Modifier.height(DesignTokens.Space.Xs))
+                        Text(
+                            "连续 ${tree?.streakDays ?: 0} 天 · 健康 ${tree?.health ?: (100 - zone.erosion)}",
                             style = FortressType.Micro,
                             color = LocalFortressColors.current.inkSoft,
                         )
-                    } else {
-                        zoneTasks.forEach { zoneTask ->
-                            Row(
-                                Modifier.fillMaxWidth().heightIn(min = DesignTokens.Touch.Min),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Text(
-                                    bundle.task(zoneTask.taskId)?.title ?: zoneTask.taskId,
-                                    style = FortressType.BodyM,
-                                    color = LocalFortressColors.current.ink,
-                                    modifier = Modifier.weight(1f),
-                                )
-                                Text(
-                                    if (zoneTask.done) "已完成" else "待完成",
-                                    style = FortressType.Micro,
-                                    color = if (zoneTask.done) LocalFortressColors.current.greenInk else LocalFortressColors.current.inkSoft,
-                                )
-                            }
-                        }
                     }
                 }
             }
@@ -945,16 +872,43 @@ fun ZoneDetailScreen(
                 }
             }
 
+            // 任务列表：今日记录中该分区的任务（只读展示，不写数据）
             item {
+                val today = LocalGameToday.current
+                val zoneTasks = save.dailyRecords.firstOrNull { it.logicalDate == today.toString() }
+                    ?.items?.filter { it.zone == zoneId }.orEmpty()
                 FortressCard(Modifier.fillMaxWidth()) {
-                    Text("数据", style = FortressType.TitleS, color = LocalFortressColors.current.ink)
+                    Text("任务列表", style = FortressType.TitleS, color = LocalFortressColors.current.ink)
                     Spacer(Modifier.height(DesignTokens.Space.Sm))
-                    com.fortresslife.foundlife.ui.components.KeyValueRow("侵蚀度", "${zone.erosion} / 100")
-                    com.fortresslife.foundlife.ui.components.KeyValueRow("状态", zone.state.name.let { when (it) { "GREEN" -> "绿灯"; "YELLOW" -> "黄灯"; "RED" -> "红灯"; else -> it } })
-                    com.fortresslife.foundlife.ui.components.KeyValueRow("红灯触发", zone.redTriggeredAt?.let { fmt(it) } ?: "无")
-                    com.fortresslife.foundlife.ui.components.KeyValueRow("医嘱执行轮次", "${zone.followUpRounds} / 3")
+                    if (zoneTasks.isEmpty()) {
+                        Text(
+                            "今天没有这个分区的任务。",
+                            style = FortressType.Micro,
+                            color = LocalFortressColors.current.inkSoft,
+                        )
+                    } else {
+                        zoneTasks.forEach { zoneTask ->
+                            Row(
+                                Modifier.fillMaxWidth().heightIn(min = DesignTokens.Touch.Min),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    bundle.task(zoneTask.taskId)?.title ?: zoneTask.taskId,
+                                    style = FortressType.BodyM,
+                                    color = LocalFortressColors.current.ink,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                Text(
+                                    if (zoneTask.done) "已完成" else "待完成",
+                                    style = FortressType.Micro,
+                                    color = if (zoneTask.done) LocalFortressColors.current.greenInk else LocalFortressColors.current.inkSoft,
+                                )
+                            }
+                        }
+                    }
                 }
             }
+
 
             item {
                 FortressCard(Modifier.fillMaxWidth()) {
@@ -983,6 +937,17 @@ fun ZoneDetailScreen(
                             )
                         }
                     }
+                }
+            }
+
+            item {
+                FortressCard(Modifier.fillMaxWidth()) {
+                    Text("数据", style = FortressType.TitleS, color = LocalFortressColors.current.ink)
+                    Spacer(Modifier.height(DesignTokens.Space.Sm))
+                    com.fortresslife.foundlife.ui.components.KeyValueRow("干燥度", "${zone.erosion} / 100")
+                    com.fortresslife.foundlife.ui.components.KeyValueRow("状态", zone.state.name.let { when (it) { "GREEN" -> "绿灯"; "YELLOW" -> "黄灯"; "RED" -> "红灯"; else -> it } })
+                    com.fortresslife.foundlife.ui.components.KeyValueRow("红灯触发", zone.redTriggeredAt?.let { fmt(it) } ?: "无")
+                    com.fortresslife.foundlife.ui.components.KeyValueRow("恢复期进度", "${zone.followUpRounds} / 3")
                 }
             }
         }

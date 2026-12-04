@@ -26,14 +26,12 @@ import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Checkbox
+
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
@@ -41,7 +39,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
+
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -54,7 +52,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
+
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -78,17 +76,18 @@ import com.fortresslife.foundlife.ui.components.data.TaskFeedback
 import com.fortresslife.foundlife.ui.components.data.ZonePulseStrip
 import com.fortresslife.foundlife.ui.components.data.taskFeedback
 import com.fortresslife.foundlife.domain.grove.GroveEngine
-import com.fortresslife.foundlife.domain.grove.GroveStage
+
 import com.fortresslife.foundlife.ui.components.forest.ForestScene
 import com.fortresslife.foundlife.ui.components.forest.ForestTopBar
 import com.fortresslife.foundlife.ui.components.forest.ForestTreeSheet
 import com.fortresslife.foundlife.ui.components.forest.MoreRecordsSection
-import com.fortresslife.foundlife.ui.components.forest.QuickActions
+
 import com.fortresslife.foundlife.ui.components.forest.TaskItemView
-import com.fortresslife.foundlife.ui.components.forest.ZoneCard
+
 import com.fortresslife.foundlife.ui.theme.DesignTokens
 import com.fortresslife.foundlife.ui.theme.FortressType
 import com.fortresslife.foundlife.ui.theme.LocalFortressColors
+import androidx.compose.ui.graphics.graphicsLayer
 import kotlinx.coroutines.delay
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -97,6 +96,20 @@ import java.util.Locale
 
 @Composable
 fun SplashScreen(onFinished: () -> Unit) {
+    val bloom = remember { androidx.compose.animation.core.Animatable(0.86f) }
+    val reducedMotion = android.provider.Settings.Global.getFloat(
+        androidx.compose.ui.platform.LocalContext.current.contentResolver,
+        android.provider.Settings.Global.ANIMATOR_DURATION_SCALE,
+        1f,
+    ) == 0f
+    LaunchedEffect(Unit) {
+        if (reducedMotion) {
+            bloom.snapTo(1f)
+        } else {
+            bloom.animateTo(1.06f, androidx.compose.animation.core.tween(320, easing = androidx.compose.animation.core.FastOutSlowInEasing))
+            bloom.animateTo(1f, androidx.compose.animation.core.tween(480, easing = androidx.compose.animation.core.FastOutSlowInEasing))
+        }
+    }
     LaunchedEffect(Unit) {
         delay(1100)
         onFinished()
@@ -112,7 +125,14 @@ fun SplashScreen(onFinished: () -> Unit) {
         contentAlignment = Alignment.Center,
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Box(Modifier.size(120.dp)) {
+            Box(
+                Modifier
+                    .size(120.dp)
+                    .graphicsLayer {
+                        scaleX = bloom.value
+                        scaleY = bloom.value
+                    }
+            ) {
                 ZoneArt(ZoneId.SLEEP, ZoneState.GREEN, Modifier.fillMaxSize())
             }
             Spacer(Modifier.height(18.dp))
@@ -127,117 +147,6 @@ fun SplashScreen(onFinished: () -> Unit) {
     }
 }
 
-private data class OnboardingPage(val title: String, val body: String, val zone: ZoneId)
-
-private val onboardingPages = listOf(
-    OnboardingPage(
-        "你的身体是一座堡垒",
-        "它由六个功能分区组成：睡眠中枢、肌力库房、营养食堂、体表防线、精神中枢、体态骨架。\n\n" +
-            "每个分区有自己的侵蚀度，0 到 100。侵蚀来自现实里的长期习惯，不来自游戏里的怪物。",
-        ZoneId.SLEEP,
-    ),
-    OnboardingPage(
-        "游戏不替你变好",
-        "这个 App 不会生成虚拟属性，也不会给你加 buff。\n\n" +
-            "所有堡垒状态都来自你手动录入的现实行为：几点睡、有没有训练、吃没吃到蛋白质。\n\n" +
-            "你记录得越诚实，它越有用；你不记录，它也不会扣你分。",
-        ZoneId.STRENGTH,
-    ),
-    OnboardingPage(
-        "红灯不是游戏失败",
-        "当某个分区的侵蚀到 80，它会亮红灯，并锁定全部打卡。\n\n" +
-            "打卡、基石、皮肤都不能消除红灯。你只能去现实中处理——就医、休息、减少负荷。\n\n" +
-            "确认阅读就医指引后，App 会解锁，但红灯会一直亮着，直到你真的处理完。",
-        ZoneId.MIND,
-    ),
-    OnboardingPage(
-        "随时可以降低标准",
-        "考试周、项目上线、生病的时候，打开「应急堡垒模式」。\n\n" +
-            "它会隐藏全部进阶任务，只保留最低执行版。关卡达成率也会按应急标准计算。\n\n" +
-            "通关只需要两周内基础任务达到 80%，不要求全勤，不要求完美。",
-        ZoneId.POSTURE,
-    ),
-)
-
-@Composable
-fun OnboardingScreen(onDone: () -> Unit) {
-    // v2.0 P2：引导页码与两个风险勾选在进程重建后保留，避免用户重填
-    var page by rememberSaveable { mutableIntStateOf(0) }
-    var risk1 by rememberSaveable { mutableStateOf(false) }
-    var risk2 by rememberSaveable { mutableStateOf(false) }
-    val last = page == onboardingPages.size - 1
-
-    Column(
-        Modifier
-            .fillMaxSize()
-            .background(LocalFortressColors.current.canvas)
-            .padding(horizontal = 22.dp, vertical = 18.dp)
-    ) {
-        LinearProgressIndicator(
-            progress = { (page + 1f) / onboardingPages.size },
-            modifier = Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(DesignTokens.Radius.PillPercent)),
-            color = LocalFortressColors.current.accent,
-            trackColor = LocalFortressColors.current.sunken,
-        )
-        Spacer(Modifier.height(28.dp))
-
-        // v2.0 P2：固定高度改 min，200% 字体下不再把正文挤出屏幕
-        Box(Modifier.fillMaxWidth().heightIn(min = 150.dp), contentAlignment = Alignment.Center) {
-            ZoneArt(onboardingPages[page].zone, ZoneState.GREEN, Modifier.size(150.dp))
-        }
-        Spacer(Modifier.height(18.dp))
-        Text(onboardingPages[page].title, style = MaterialTheme.typography.headlineMedium, color = LocalFortressColors.current.ink)
-        Spacer(Modifier.height(DesignTokens.Space.Md))
-        Text(onboardingPages[page].body, style = MaterialTheme.typography.bodyLarge, color = LocalFortressColors.current.inkSoft)
-
-        Spacer(Modifier.weight(1f))
-
-        if (last) {
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                Checkbox(checked = risk1, onCheckedChange = { risk1 = it })
-                Text(
-                    "我已理解：卸载或清除数据会丢失全部进度，我会自己导出备份。",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = LocalFortressColors.current.ink,
-                )
-            }
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                Checkbox(checked = risk2, onCheckedChange = { risk2 = it })
-                Text(
-                    "我已理解：本 App 不提供医疗诊断，红灯时我会优先处理现实问题。",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = LocalFortressColors.current.ink,
-                )
-            }
-            Spacer(Modifier.height(10.dp))
-        }
-
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            if (page > 0) {
-                OutlinedButton(onClick = { page -= 1 }, modifier = Modifier.weight(1f)) { Text("上一步") }
-            }
-            Button(
-                onClick = { if (last) onDone() else page += 1 },
-                modifier = Modifier.weight(1f).height(48.dp),
-                enabled = !last || (risk1 && risk2),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = LocalFortressColors.current.accent,
-                    disabledContainerColor = LocalFortressColors.current.line,
-                ),
-            ) {
-                Text(if (last) "进入堡垒" else "下一步", fontWeight = FontWeight.SemiBold)
-            }
-        }
-        Spacer(Modifier.height(DesignTokens.Space.Sm))
-        Text(
-            "本 App 不联网、不收集数据。飞行模式下功能完全一致。",
-            style = MaterialTheme.typography.bodySmall,
-            color = LocalFortressColors.current.inkSoft,
-            modifier = Modifier.fillMaxWidth(),
-            textAlign = TextAlign.Center,
-        )
-    }
-}
 
 /**
  * 今日仪表盘。
@@ -329,17 +238,8 @@ fun HomeScreen(
                 stones = save.wallet.stones,
                 onRefresh = {},
                 compact = fontScale > 1.4f,
+                greeting = "早上好，${save.profile.nickname.ifBlank { "你" }}",
             )
-        }
-
-        item {
-            Column(Modifier.padding(horizontal = DesignTokens.Space.Screen, vertical = DesignTokens.Space.Sm)) {
-                Text(
-                    "早上好，${save.profile.nickname.ifBlank { "你" }}",
-                    style = FortressType.TitleL,
-                    color = c.ink,
-                )
-            }
         }
 
         item {
@@ -351,42 +251,7 @@ fun HomeScreen(
         }
 
         item {
-            QuickActions(
-                onSettle = onSubmit,
-                onOpenTasks = onOpenTasks,
-                // U-2：不新增 onOpenAdvice 参数，复用 onOpenRecords → 月度检修 → 建议卡
-                onOpenAdvice = onOpenRecords,
-                undoneCount = baseline.count { it.id !in doneIds },
-            )
-        }
 
-        item {
-            Column(Modifier.padding(horizontal = DesignTokens.Space.Screen, vertical = DesignTokens.Space.Sm)) {
-                Text("六分区", style = FortressType.TitleS, color = c.ink)
-                Spacer(Modifier.height(DesignTokens.Space.Sm))
-                save.zones.sortedBy { it.zoneId.ordinal }.chunked(2).forEach { pair ->
-                    Row(
-                        Modifier.fillMaxWidth().padding(vertical = DesignTokens.Space.Xs),
-                        horizontalArrangement = Arrangement.spacedBy(DesignTokens.Space.Md),
-                    ) {
-                        pair.forEach { zone ->
-                            val tree = trees.firstOrNull { it.zone == zone.zoneId }
-                            ZoneCard(
-                                zoneName = zone.zoneId.cn,
-                                state = zone.state,
-                                health = tree?.health ?: (100 - zone.erosion),
-                                stage = tree?.stage ?: GroveStage.SEEDLING,
-                                streakDays = tree?.streakDays ?: 0,
-                                onClick = { sheetZone = zone.zoneId },
-                                modifier = Modifier.weight(1f),
-                            )
-                        }
-                    }
-                }
-            }
-        }
-
-        item {
             Column(Modifier.padding(horizontal = DesignTokens.Space.Screen, vertical = DesignTokens.Space.Sm)) {
                 Text("今日待办", style = FortressType.TitleS, color = c.ink)
                 Spacer(Modifier.height(DesignTokens.Space.Xs))

@@ -8,6 +8,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -43,6 +44,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -55,7 +57,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.fortresslife.foundlife.data.content.TaskDef
 import com.fortresslife.foundlife.data.model.TaskKind
-import com.fortresslife.foundlife.data.model.ZoneId
+
 import com.fortresslife.foundlife.data.model.ZoneState
 import com.fortresslife.foundlife.ui.theme.DesignTokens
 import com.fortresslife.foundlife.ui.theme.FortressType
@@ -151,8 +153,8 @@ fun TaskCheckRow(
         delta > 0 -> c.redInk
         else -> c.inkSoft
     }
-    // D 手势浇灌：长按整行 600ms 蓄力灌满=完成（或撤销），单击仍打开详情；
-    // 数量型任务长按=注入一格。TalkBack 走「详情→标记完成」备用路径，双通道兜底。
+    // D 手势浇灌：按住整行蓄力灌满=完成（或撤销），中途松手取消，单击仍打开详情；
+    // 数量型任务灌满=注入一格。TalkBack 走「详情→标记完成」备用路径，双通道兜底。
     var charging by remember { mutableStateOf(false) }
     val fill by animateFloatAsState(
         targetValue = if (charging) 1f else 0f,
@@ -182,12 +184,21 @@ fun TaskCheckRow(
                         drawRect(color = fillColor, size = size.copy(width = size.width * fill))
                     }
                 }
-                .combinedClickable(
-                    enabled = enabled,
-                    role = Role.Button,
-                    onClickLabel = "查看任务详情",
-                    onLongClick = { charging = true },
-                    onClick = onClick,
+                .then(
+                    if (enabled) {
+                        Modifier.pointerInput(Unit) {
+                            detectTapGestures(
+                                onTap = { onClick() },
+                                onPress = {
+                                    charging = true
+                                    tryAwaitRelease()
+                                    charging = false
+                                },
+                            )
+                        }
+                    } else {
+                        Modifier
+                    },
                 )
                 .semantics(mergeDescendants = true) {
                     contentDescription = buildString {
@@ -198,7 +209,7 @@ fun TaskCheckRow(
                         if (showStepper) append("，进度 $progress / $target ${task.unitLabel}")
                         weeklyLabel?.let { append("，").append(it) }
                         zoneState?.let { append("，分区").append(it.name) }
-                        append("，长按浇灌")
+                        append("，按住浇灌完成")
                     }
                     stateDescription = when {
                         checked -> "已完成"
@@ -219,7 +230,7 @@ fun TaskCheckRow(
 
             Column(Modifier.weight(1f)) {
                 Text(
-                    "${wateringPrefix(task.zone)} · ${task.title}",
+                    task.title,
                     style = FortressType.BodyL,
                     color = if (checked) c.inkSoft else c.ink,
                     maxLines = 2,
@@ -293,18 +304,6 @@ private fun StepButton(
     }
 }
 
-/**
- * D 手势浇灌的任务文案前缀：把任务文字嵌入「树想…」的游戏行为。
- * 只在前台拼接展示，不改 content.json 的任务原文。
- */
-private fun wateringPrefix(zone: ZoneId): String = when (zone) {
-    ZoneId.SLEEP -> "睡眠树想早睡"
-    ZoneId.STRENGTH -> "力量树想变强"
-    ZoneId.NUTRITION -> "营养树想吃饱"
-    ZoneId.SURFACE -> "皮肤树想护肤"
-    ZoneId.MIND -> "心理树想平静"
-    ZoneId.POSTURE -> "体态树想挺拔"
-}
 
 @Composable
 fun DataSectionLabel(

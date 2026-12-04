@@ -196,13 +196,6 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     fun clearNotice() = _state.update { it.copy(notice = null) }
     fun clearTamper() = _state.update { it.copy(tamper = null) }
 
-    // ============================================================
-    // 新手引导
-    // ============================================================
-
-    fun completeOnboarding() = mutate { s, now ->
-        s.copy(profile = s.profile.copy(onboardingDone = true, startedAt = now))
-    }
 
     fun recoverFresh() {
         // v2.0：重开新档时同步重建时钟基准，避免沿用一个被篡改/冻结的状态

@@ -20,10 +20,6 @@
     <string name="time_tamper_ok">我知道了</string>
     <string name="time_tamper_tz">这是时区/校时变更</string>
 
-    <!-- 新手引导风险提示 -->
-    <string name="onboarding_risk_line1">我已理解：卸载或清除数据会丢失全部进度，我会自己导出备份。</string>
-    <string name="onboarding_risk_line2">我已理解：本App不提供医疗诊断，红灯时我会优先处理现实问题。</string>
-    <string name="onboarding_enter">进入堡垒</string>
 
     <!-- 红灯弹窗（完整文案见 Modals.kt，这里保留可审阅的静态部分） -->
     <string name="red_title_one">⚠️ 你的「%1$s」已经亮红灯</string>

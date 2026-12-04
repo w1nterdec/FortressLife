@@ -41,7 +41,7 @@ import com.fortresslife.foundlife.ui.screens.KnowledgeScreen
 import com.fortresslife.foundlife.ui.screens.LevelDetailScreen
 import com.fortresslife.foundlife.ui.screens.LevelsScreen
 import com.fortresslife.foundlife.ui.screens.MeHubScreen
-import com.fortresslife.foundlife.ui.screens.OnboardingScreen
+
 import com.fortresslife.foundlife.ui.screens.RecordsScreen
 import com.fortresslife.foundlife.ui.screens.ReviewReportScreen
 import com.fortresslife.foundlife.ui.screens.ReviewScreen
@@ -107,7 +107,7 @@ fun FortressNavHost(vm: GameViewModel) {
                                 popUpTo("splash") { inclusive = true }
                             }
                             ui.save != null -> navController.navigate(
-                                if (ui.save?.profile?.onboardingDone == true) "home" else "onboarding"
+                                "home"
                             ) { popUpTo("splash") { inclusive = true } }
                             else -> navController.navigate("recovery") {
                                 popUpTo("splash") { inclusive = true }
@@ -116,18 +116,11 @@ fun FortressNavHost(vm: GameViewModel) {
                     }
                 }
 
-                composable("onboarding") {
-                    OnboardingScreen {
-                        vm.completeOnboarding()
-                        navController.navigate("home") { popUpTo("onboarding") { inclusive = true } }
-                    }
-                }
-
                 composable("recovery") {
                     RecoveryScreen(
                         onRestart = {
                             vm.recoverFresh()
-                            navController.navigate("onboarding") { popUpTo("recovery") { inclusive = true } }
+                            navController.navigate("home") { popUpTo("recovery") { inclusive = true } }
                         }
                     )
                 }
@@ -307,7 +300,7 @@ fun FortressNavHost(vm: GameViewModel) {
                         onReminderChange = vm::setReminder,
                         onClearAll = {
                             vm.clearAllData()
-                            navController.navigate("onboarding") { popUpTo("home") { inclusive = true } }
+                            navController.navigate("home") { popUpTo("home") { inclusive = true } }
                         },
                     )
                 }
