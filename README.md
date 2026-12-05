@@ -1,4 +1,18 @@
+<div align="center">
+
 # 筑基人生 · FortressLife
+
+**把每天的真实行为，种成一片看得见的森林**
+
+![Kotlin](https://img.shields.io/badge/Kotlin-2.0-7F52FF?logo=kotlin&logoColor=white) ![Jetpack Compose](https://img.shields.io/badge/Jetpack%20Compose-4285F4?logo=android&logoColor=white) ![Offline](https://img.shields.io/badge/100%25%20Offline-2E7D32) [![License](https://img.shields.io/badge/License-MIT-green)](LICENSE)
+
+单机离线 · 零账号 · 六区森林 · 健康养成
+
+[快速开始](#构建) · [截图状态](#截图) · [架构](#架构) · [设计红线](#设计红线) · [文档索引](#文档索引)
+
+</div>
+
+---
 
 一款**单机离线**的现实健康养成 App。把用户每天手动录入的真实行为，换算成六个身体分区（睡眠中枢 / 肌力库房 / 营养食堂 / 体表防线 / 精神中枢 / 体态骨架）的"侵蚀度"。六片叶长成六棵树，用一座看得见的森林替代打卡清单。
 
@@ -20,13 +34,7 @@
 
 ## 截图
 
-<p align="center">
-  <img src="FortressLife/03_Screenshots/screenshots/03_home.png" width="200" alt="首页（v3.0 旧版）" />
-  <img src="FortressLife/03_Screenshots/screenshots/04_tasks.png" width="200" alt="今日任务（v3.0 旧版）" />
-  <img src="FortressLife/03_Screenshots/screenshots/06_calendar.png" width="200" alt="日历（v3.0 旧版）" />
-</p>
-
-完整截图见 `FortressLife/03_Screenshots/`，其中 `screenshots/index.html` 是横滑画廊；`v3-phase-a/` 与 `v3-phase-b/` 是 v3.0 界面基线。**v4.0 森林 UI 的 31 张截图指纹已更新在 `app/src/test/resources/golden/*.fp`，但尚未导出 PNG** —— 需在真机或模拟器上重新截取。
+当前界面为 **v4.0 森林 UI**；其 31 张截图指纹已更新在 `app/src/test/resources/golden/*.fp`，但 PNG 尚未导出，需在真机或模拟器上重新截取后再展示。历史 v3.0 界面基线保留在 `FortressLife/03_Screenshots/`（含 `screenshots/index.html` 横滑画廊、`v3-phase-a/` 与 `v3-phase-b/`），仅作留档，**不代表当前界面**。
 
 ---
 
